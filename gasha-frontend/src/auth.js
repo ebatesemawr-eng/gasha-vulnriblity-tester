@@ -1,0 +1,10 @@
+import {initializeApp} from 'firebase/app';
+import {getAuth,onAuthStateChanged,signInWithPopup,signOut,GoogleAuthProvider,FacebookAuthProvider,GithubAuthProvider} from 'firebase/auth';
+const e=import.meta.env;
+const cfg={apiKey:e.VITE_FIREBASE_API_KEY,authDomain:e.VITE_FIREBASE_AUTH_DOMAIN,projectId:e.VITE_FIREBASE_PROJECT_ID,appId:e.VITE_FIREBASE_APP_ID};
+export const configured=Boolean(cfg.apiKey&&cfg.authDomain&&cfg.projectId&&cfg.appId);
+const auth=configured?getAuth(initializeApp(cfg)):null;
+const make={google:()=>new GoogleAuthProvider(),facebook:()=>new FacebookAuthProvider(),github:()=>new GithubAuthProvider()};
+export const watch=cb=>auth?onAuthStateChanged(auth,cb):(cb(null),()=>{});
+export const signIn=k=>signInWithPopup(auth,make[k]());
+export const logOut=()=>auth?signOut(auth):Promise.resolve();

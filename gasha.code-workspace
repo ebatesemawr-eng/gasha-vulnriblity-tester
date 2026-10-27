@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"path": "../website tester/eba/aegis-nova/backend"
+		},
+		{
+			"path": "../website tester/eba/aegis-nova/frontend"
+		}
+	],
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "backend"
+	}
+}
