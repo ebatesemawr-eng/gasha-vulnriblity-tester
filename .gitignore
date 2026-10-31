@@ -1,0 +1,14 @@
+# React frontend dependencies
+gasha-frontend/node_modules/
+
+# PHP dependencies
+Backend/backend/vendor/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build files
+dist/
+build/
