@@ -1,4 +1,4 @@
-const COLORS = { High: '#e5484d', Medium: '#f5a524', Low: '#2fb344', Informational: '#287BFF' };
+const COLORS = { High: '#ef4444', Medium: '#f59e0b', Low: '#10b981', Informational: '#00ff66' };
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

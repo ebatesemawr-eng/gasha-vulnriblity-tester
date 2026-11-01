@@ -14,8 +14,8 @@ const TITLE={overview:'oTitle',scan:'dUrl',code:'dCode',history:'dHist',vulns:'d
 const SUB={overview:'oSub',scan:'sSub',code:'cSub',history:'hSub',vulns:'vSub',explore:'eSub',news:'nwSub',reports:'rSub',prefs:'stSub'};
 const LINKS=[['x1',ShieldAlert,'https://owasp.org/www-project-top-ten/'],['x2',Lock,'https://cheatsheetseries.owasp.org/'],['x3',Wrench,'https://owasp.org/projects/'],['x4',BookOpen,'https://portswigger.net/web-security']];
 const TOP=['SQL Injection','Cross-Site Scripting (XSS)','Security Misconfiguration','Sensitive Data Exposure','Broken Access Control'];
-const SEV=['#5B42FF','#ff3d9a','#287BFF','#19d3c5'];
-const RC={High:'#e5484d',Medium:'#f5a524',Low:'#2fb344',Informational:'#287BFF'};
+const SEV=['#00ff66','#10b981','#059669','#34d399'];
+const RC={High:'#ef4444',Medium:'#f59e0b',Low:'#10b981',Informational:'#00ff66'};
 
 export default function Shell({page,t,lang,setLang,theme,setTheme}){
  const[col,setCol]=useState(()=>{try{return localStorage.getItem('gasha-side')==='1'}catch(e){return false}});
