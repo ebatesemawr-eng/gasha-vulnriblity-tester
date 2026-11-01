@@ -11,4 +11,12 @@ Backend/backend/vendor/
 
 # Build files
 dist/
-build/
+build/node_modules/
+dist/
+vendor/
+.env
+.env.*
+*.bak
+*.bak2
+*.bak3
+*.bak4
