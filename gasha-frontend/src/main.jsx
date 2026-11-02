@@ -116,16 +116,8 @@ function App() {
                 <img src="/logo.webp" alt="GASHA Logo" width="38" height="38" />
                 <span className="hud-logo-ring" />
               </div>
-              <div className="hud-brand-text">
-                <span className="hud-brand-title">{t('brand')}</span>
-                <span className="hud-brand-tag">CYBERSEC // AI</span>
-              </div>
+              <span className="hud-brand-title">{t('brand')}</span>
             </a>
-
-            <div className="hud-status-badge" title="Neural Scan Grid Online">
-              <span className="hud-pulse-dot" />
-              <span className="hud-status-text">DEFENSE GRID ACTIVE</span>
-            </div>
           </div>
 
           <nav className={`hud-nav ${menu ? 'is-open' : ''}`}>
