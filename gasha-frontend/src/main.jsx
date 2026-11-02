@@ -1,15 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Search, Code, FileText, ShieldCheck, Sun, Moon, Menu, ArrowRight,
   Send, Shield, Zap, Activity, Cpu, CheckCircle2, ChevronRight, Lock,
-  Globe, Radio, Terminal, X as CloseIcon
+  Globe, Radio, Terminal, Volume2, VolumeX, X as CloseIcon
 } from 'lucide-react';
 import { T } from './i18n.js';
 import { Facebook, Github, X, Instagram } from './icons.jsx';
 import Shell from './Dash.jsx';
 import Matrix from './Matrix.jsx';
 import FuturisticRadar from './FuturisticRadar.jsx';
+import CyberTicker from './CyberTicker.jsx';
+import VulnerabilityLab from './VulnerabilityLab.jsx';
+import { isSoundEnabled, toggleSound, playCyberBlip, playLaunchAuditSound } from './sound.js';
 import { EMAIL, SOCIALS, RESOURCES } from './config.js';
 import { configured, watch, signIn, logOut } from './auth.js';
 import './style.css';
@@ -44,12 +47,49 @@ const G = () => (
   </svg>
 );
 
+function TiltCard({ children, className = '' }) {
+  const cardRef = useRef(null);
+  const [tilt, setTilt] = useState({ x: 0, y: 0, px: 50, py: 50 });
+
+  const handleMouseMove = (e) => {
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const rx = ((y - rect.height / 2) / (rect.height / 2)) * -6;
+    const ry = ((x - rect.width / 2) / (rect.width / 2)) * 6;
+    setTilt({ x: rx, y: ry, px: (x / rect.width) * 100, py: (y / rect.height) * 100 });
+  };
+
+  const handleMouseLeave = () => {
+    setTilt({ x: 0, y: 0, px: 50, py: 50 });
+  };
+
+  return (
+    <div
+      ref={cardRef}
+      className={className}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      style={{
+        transform: `perspective(900px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
+        '--glare-x': `${tilt.px}%`,
+        '--glare-y': `${tilt.py}%`
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 function App() {
   const [page, setPage] = useState(current);
   const [menu, setMenu] = useState(false);
   const [user, setUser] = useState(undefined);
   const [msg, setMsg] = useState(null);
   const [quickUrl, setQuickUrl] = useState('');
+  const [soundOn, setSoundOn] = useState(isSoundEnabled);
   const [theme, setTheme] = useState(() => store('gasha-theme') === 'light' ? 'light' : 'dark');
   const [lang, setLang] = useState(() => store('gasha-lang') === 'am' ? 'am' : 'en');
   const t = (k) => T[lang]?.[k] || k;
@@ -92,6 +132,7 @@ function App() {
 
   function handleQuickAudit(e) {
     e.preventDefault();
+    playLaunchAuditSound();
     const target = quickUrl.trim() || 'https://example.com';
     try {
       sessionStorage.setItem('gasha-pending-target', target);
@@ -111,7 +152,7 @@ function App() {
       <header className="hud-header">
         <div className="hud-header-container">
           <div className="hud-header-left">
-            <a className="hud-brand" href="#home" aria-label="GASHA Home">
+            <a className="hud-brand" href="#home" aria-label="GASHA Home" onClick={() => playCyberBlip(1200, 0.05)}>
               <div className="hud-logo-wrapper">
                 <img src="/logo.webp" alt="GASHA Logo" width="38" height="38" />
                 <span className="hud-logo-ring" />
@@ -126,7 +167,10 @@ function App() {
                 key={p}
                 href={'#' + p}
                 className={`hud-nav-item ${page === p ? 'active' : ''}`}
-                onClick={() => setMenu(false)}
+                onClick={() => {
+                  playCyberBlip(900, 0.04);
+                  setMenu(false);
+                }}
               >
                 <span className="nav-pip" />
                 <span>{t(k)}</span>
@@ -135,7 +179,10 @@ function App() {
             <a
               href="#news"
               className={`hud-nav-item ${page === 'news' ? 'active' : ''}`}
-              onClick={() => setMenu(false)}
+              onClick={() => {
+                playCyberBlip(900, 0.04);
+                setMenu(false);
+              }}
             >
               <span className="nav-pip" />
               <span>{t('dNews')}</span>
@@ -156,7 +203,10 @@ function App() {
               <select
                 className="hud-select"
                 value={lang}
-                onChange={(e) => setLang(e.target.value)}
+                onChange={(e) => {
+                  setLang(e.target.value);
+                  playCyberBlip(1100, 0.04);
+                }}
                 aria-label="Language Selector"
               >
                 <option value="en">EN</option>
@@ -166,11 +216,24 @@ function App() {
               <button
                 className="hud-icon-toggle"
                 type="button"
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                onClick={() => {
+                  setTheme(theme === 'dark' ? 'light' : 'dark');
+                  playCyberBlip(1300, 0.04);
+                }}
                 aria-label={t('themeL')}
                 title={t('themeL')}
               >
                 {theme === 'dark' ? <Moon size={15} /> : <Sun size={15} />}
+              </button>
+
+              <button
+                className={`hud-icon-toggle ${soundOn ? 'sound-active' : ''}`}
+                type="button"
+                onClick={() => setSoundOn(toggleSound())}
+                aria-label="Toggle Cyber Sound Effects"
+                title={soundOn ? 'Cyber SFX Active (Click to mute)' : 'Enable Cyber SFX'}
+              >
+                {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
               </button>
             </div>
 
@@ -179,7 +242,11 @@ function App() {
                 {t('logout')}
               </button>
             ) : (
-              <a className="hud-cta-btn hud-cta-primary" href="#scan">
+              <a
+                className="hud-cta-btn hud-cta-primary"
+                href="#scan"
+                onClick={() => playLaunchAuditSound()}
+              >
                 <Zap size={14} className="hud-zap-icon" />
                 <span>{t('start')}</span>
               </a>
@@ -190,13 +257,19 @@ function App() {
               id="menu"
               type="button"
               aria-label="Toggle Navigation Menu"
-              onClick={() => setMenu(!menu)}
+              onClick={() => {
+                setMenu(!menu);
+                playCyberBlip(850, 0.04);
+              }}
             >
               {menu ? <CloseIcon size={18} /> : <Menu size={18} />}
             </button>
           </div>
         </div>
       </header>
+
+      {/* Live Threat Intelligence Telemetry Ticker */}
+      <CyberTicker />
 
       <main>
         {view === 'home' && (
@@ -239,11 +312,15 @@ function App() {
                 </form>
 
                 <div className="hero-action-row">
-                  <a className="btn p" href="#scan">
+                  <a
+                    className="btn p"
+                    href="#scan"
+                    onClick={() => playLaunchAuditSound()}
+                  >
                     <Zap size={16} />
                     <span>{t('start')}</span>
                   </a>
-                  <a className="btn s" href="#about">
+                  <a className="btn s" href="#about" onClick={() => playCyberBlip(1000, 0.04)}>
                     <Shield size={16} />
                     <span>{t('more')}</span>
                   </a>
@@ -283,10 +360,10 @@ function App() {
               </div>
             </div>
 
-            {/* Futuristic Security Module Cards */}
+            {/* Futuristic Security Module Cards with 3D Holographic Tilt */}
             <div className="cards">
               {CARDS.map(([I, k, codeName, techTitle, techDesc]) => (
-                <div className="card cyber-module-card" key={k}>
+                <TiltCard className="card cyber-module-card" key={k}>
                   <div className="module-header-tag">
                     <span className="module-id">{codeName}</span>
                     <span className="module-pulse-dot" />
@@ -301,9 +378,12 @@ function App() {
                     <span className="module-status">READY TO AUDIT</span>
                     <ChevronRight size={14} className="module-arrow" />
                   </div>
-                </div>
+                </TiltCard>
               ))}
             </div>
+
+            {/* Interactive Live Vulnerability & Remediation Lab */}
+            <VulnerabilityLab />
           </section>
         )}
 
