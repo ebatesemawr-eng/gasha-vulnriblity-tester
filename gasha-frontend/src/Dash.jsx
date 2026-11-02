@@ -20,7 +20,7 @@ const RC={High:'#ef4444',Medium:'#f59e0b',Low:'#10b981',Informational:'#00ff66'}
 export default function Shell({page,t,lang,setLang,theme,setTheme}){
  const[col,setCol]=useState(()=>{try{return localStorage.getItem('gasha-side')==='1'}catch(e){return false}});
  const toggle=()=>{setCol(!col);try{localStorage.setItem('gasha-side',col?'0':'1')}catch(e){}};
- const[url,setUrl]=useState(''),[ok,setOk]=useState(false),[note,setNote]=useState(null);
+ const[url,setUrl]=useState(()=>{try{const p=sessionStorage.getItem('gasha-pending-target');if(p){sessionStorage.removeItem('gasha-pending-target');return p}}catch(e){}return ''}),[ok,setOk]=useState(false),[note,setNote]=useState(null);
  const[busy,setBusy]=useState(false),[prog,setProg]=useState(null),[res,setRes]=useState(null),[err,setErr]=useState('');
  const[hist,setHist]=useState(loadScans);
  const st=stats(hist),act=activity(hist);
