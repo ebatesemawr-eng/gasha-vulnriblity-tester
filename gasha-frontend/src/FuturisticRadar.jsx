@@ -34,7 +34,7 @@ export default function FuturisticRadar() {
       rings.forEach((r, idx) => {
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.strokeStyle = idx === rings.length - 1 ? 'rgba(0, 229, 255, 0.35)' : 'rgba(0, 255, 102, 0.14)';
+        ctx.strokeStyle = idx === rings.length - 1 ? 'rgba(0, 255, 0, 0.6)' : 'rgba(0, 255, 0, 0.25)';
         ctx.lineWidth = idx === rings.length - 1 ? 1.5 : 1;
         if (idx % 2 === 1) {
           ctx.setLineDash([4, 6]);
@@ -51,7 +51,7 @@ export default function FuturisticRadar() {
       ctx.lineTo(cx + 220, cy);
       ctx.moveTo(cx, cy - 220);
       ctx.lineTo(cx, cy + 220);
-      ctx.strokeStyle = 'rgba(0, 255, 102, 0.12)';
+      ctx.strokeStyle = 'rgba(0, 255, 0, 0.2)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -63,7 +63,7 @@ export default function FuturisticRadar() {
         ctx.beginPath();
         ctx.moveTo(cx + Math.cos(rad) * r1, cy + Math.sin(rad) * r1);
         ctx.lineTo(cx + Math.cos(rad) * r2, cy + Math.sin(rad) * r2);
-        ctx.strokeStyle = i % 45 === 0 ? 'rgba(0, 229, 255, 0.6)' : 'rgba(0, 255, 102, 0.25)';
+        ctx.strokeStyle = i % 45 === 0 ? '#00ff00' : 'rgba(0, 255, 0, 0.4)';
         ctx.lineWidth = i % 45 === 0 ? 1.5 : 1;
         ctx.stroke();
       }
@@ -75,9 +75,9 @@ export default function FuturisticRadar() {
       ctx.arc(cx, cy, 210, angle, angle + 0.6);
       ctx.closePath();
       const sweepGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 210);
-      sweepGrad.addColorStop(0, 'rgba(0, 255, 102, 0.3)');
-      sweepGrad.addColorStop(0.7, 'rgba(0, 229, 255, 0.15)');
-      sweepGrad.addColorStop(1, 'rgba(0, 255, 102, 0.0)');
+      sweepGrad.addColorStop(0, 'rgba(0, 255, 0, 0.4)');
+      sweepGrad.addColorStop(0.7, 'rgba(0, 255, 0, 0.18)');
+      sweepGrad.addColorStop(1, 'rgba(0, 255, 0, 0.0)');
       ctx.fillStyle = sweepGrad;
       ctx.fill();
 
@@ -85,10 +85,10 @@ export default function FuturisticRadar() {
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(cx + Math.cos(angle + 0.6) * 210, cy + Math.sin(angle + 0.6) * 210);
-      ctx.strokeStyle = '#00ff66';
-      ctx.lineWidth = 2;
-      ctx.shadowColor = '#00ff66';
-      ctx.shadowBlur = 12;
+      ctx.strokeStyle = '#00ff00';
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = '#00ff00';
+      ctx.shadowBlur = 14;
       ctx.stroke();
       ctx.restore();
 
@@ -101,22 +101,22 @@ export default function FuturisticRadar() {
 
         ctx.save();
         ctx.beginPath();
-        ctx.arc(bx, by, blip.size * (intensity > 0.8 ? 1.3 : 1), 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(0, 255, 102, ${intensity})`;
-        ctx.shadowColor = '#00ff66';
-        ctx.shadowBlur = intensity > 0.8 ? 16 : 6;
+        ctx.arc(bx, by, blip.size * (intensity > 0.8 ? 1.4 : 1), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(0, 255, 0, ${intensity})`;
+        ctx.shadowColor = '#00ff00';
+        ctx.shadowBlur = intensity > 0.8 ? 18 : 8;
         ctx.fill();
 
         // Target Reticle Box
         if (intensity > 0.7) {
-          ctx.strokeStyle = `rgba(0, 229, 255, ${intensity * 0.8})`;
+          ctx.strokeStyle = `rgba(0, 255, 0, ${intensity * 0.95})`;
           ctx.lineWidth = 1;
           const boxSize = 12;
           ctx.strokeRect(bx - boxSize / 2, by - boxSize / 2, boxSize, boxSize);
 
-          // Mini coordinate tag
+          // Mini coordinate tag (White text)
           ctx.font = '8px "JetBrains Mono", monospace';
-          ctx.fillStyle = 'rgba(0, 229, 255, 0.85)';
+          ctx.fillStyle = '#ffffff';
           ctx.fillText(blip.label, bx + 10, by - 6);
         }
         ctx.restore();
@@ -138,7 +138,9 @@ export default function FuturisticRadar() {
       <div className="radar-canvas-wrap">
         <canvas ref={canvasRef} className="radar-canvas" />
       </div>
+
       <div className="radar-core-shield">
+        <div className="shield-targeting-reticle" />
         <img
           src="/shield.webp"
           alt="GASHA Quantum Shield"

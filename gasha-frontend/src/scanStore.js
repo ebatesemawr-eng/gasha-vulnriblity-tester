@@ -22,14 +22,16 @@ export function saveScan(url, results) {
     domain: hostOf(url),
     date: new Date().toISOString(),
     status: 'Completed',
-    summary: results.summary,
-    alerts: results.alerts.map((a) => ({
+    summary: results.summary || { High: 0, Medium: 0, Low: 0, Informational: 0 },
+    alerts: (results.alerts || []).map((a) => ({
       name: a.name,
       risk: a.risk,
       count: a.count,
-      urls: (a.urls || []).slice(0, 5),
-      description: (a.description || '').slice(0, 400),
-      solution: (a.solution || '').slice(0, 400),
+      urls: (a.urls || []).slice(0, 10),
+      description: (a.description || '').slice(0, 800),
+      solution: (a.solution || '').slice(0, 800),
+      evidence: a.evidence || '',
+      reference: a.reference || '',
     })),
   };
   const kept = [scan, ...loadScans()].slice(0, 50);

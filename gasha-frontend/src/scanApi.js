@@ -14,8 +14,9 @@ const post = (path, body) =>
     body: JSON.stringify(body),
   });
 
-export const startSpider = (url) => post('/api/scan', { url });
+export const startSpider = (url, options = {}) => post('/api/scan', { url, ...options });
 export const startActive = (url) => post('/api/scan/active', { url });
+export const stopScan = (params = {}) => post('/api/scan/stop', params);
 export const getStatus = (params) =>
   call('/api/scan/status?' + new URLSearchParams(params));
 export const getResults = (url) =>

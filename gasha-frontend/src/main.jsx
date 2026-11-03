@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import {
   Search, Code, FileText, ShieldCheck, Sun, Moon, Menu, ArrowRight,
   Send, Shield, Zap, Activity, Cpu, CheckCircle2, ChevronRight, Lock,
-  Globe, Radio, Terminal, Volume2, VolumeX, X as CloseIcon
+  Globe, Radio, Terminal, Volume2, VolumeX, Binary, X as CloseIcon
 } from 'lucide-react';
 import { T } from './i18n.js';
 import { Facebook, Github, X, Instagram } from './icons.jsx';
@@ -48,36 +48,8 @@ const G = () => (
 );
 
 function TiltCard({ children, className = '' }) {
-  const cardRef = useRef(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0, px: 50, py: 50 });
-
-  const handleMouseMove = (e) => {
-    const el = cardRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const rx = ((y - rect.height / 2) / (rect.height / 2)) * -6;
-    const ry = ((x - rect.width / 2) / (rect.width / 2)) * 6;
-    setTilt({ x: rx, y: ry, px: (x / rect.width) * 100, py: (y / rect.height) * 100 });
-  };
-
-  const handleMouseLeave = () => {
-    setTilt({ x: 0, y: 0, px: 50, py: 50 });
-  };
-
   return (
-    <div
-      ref={cardRef}
-      className={className}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={{
-        transform: `perspective(900px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-        '--glare-x': `${tilt.px}%`,
-        '--glare-y': `${tilt.py}%`
-      }}
-    >
+    <div className={className}>
       {children}
     </div>
   );
@@ -90,6 +62,7 @@ function App() {
   const [msg, setMsg] = useState(null);
   const [quickUrl, setQuickUrl] = useState('');
   const [soundOn, setSoundOn] = useState(isSoundEnabled);
+  const [matrixMotion, setMatrixMotion] = useState(() => store('gasha-matrix-motion') !== 'off');
   const [theme, setTheme] = useState(() => store('gasha-theme') === 'light' ? 'light' : 'dark');
   const [lang, setLang] = useState(() => store('gasha-lang') === 'am' ? 'am' : 'en');
   const t = (k) => T[lang]?.[k] || k;
@@ -146,7 +119,7 @@ function App() {
 
   return (
     <>
-      <Matrix theme={theme} />
+      <Matrix theme={theme} enabled={matrixMotion} />
 
       {/* Futuristic Fixed Header */}
       <header className="hud-header">
@@ -234,6 +207,21 @@ function App() {
                 title={soundOn ? 'Cyber SFX Active (Click to mute)' : 'Enable Cyber SFX'}
               >
                 {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
+              </button>
+
+              <button
+                className={`hud-icon-toggle ${matrixMotion ? 'active-glow' : ''}`}
+                type="button"
+                onClick={() => {
+                  const next = !matrixMotion;
+                  setMatrixMotion(next);
+                  store('gasha-matrix-motion', next ? 'on' : 'off');
+                  playCyberBlip(1100, 0.04);
+                }}
+                aria-label="Toggle Matrix Background Motion"
+                title={matrixMotion ? 'Matrix Background Motion: ON (Click to turn off)' : 'Matrix Background Motion: OFF (Click to turn on)'}
+              >
+                <Binary size={15} />
               </button>
             </div>
 
@@ -388,7 +376,19 @@ function App() {
         )}
 
         {protectedPage && user && (
-          <Shell page={page} t={t} lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} />
+          <Shell
+            page={page}
+            t={t}
+            lang={lang}
+            setLang={setLang}
+            theme={theme}
+            setTheme={setTheme}
+            matrixMotion={matrixMotion}
+            setMatrixMotion={(val) => {
+              setMatrixMotion(val);
+              store('gasha-matrix-motion', val ? 'on' : 'off');
+            }}
+          />
         )}
 
         {view === 'about' && (
