@@ -23,23 +23,28 @@ class ScanController
         return filter_var($url, FILTER_VALIDATE_URL) && in_array($scheme, ['http', 'https'], true);
     }
 
-    // POST /api/scan   body: {"url": "http://..."}
+    // POST /api/scan   body: {"url": "http://...", "maxChildren": 15}
     public function start(): void
     {
         $body = json_decode(file_get_contents('php://input'), true) ?? [];
         $url  = trim($body['url'] ?? '');
+        $maxChildren = (int)($body['maxChildren'] ?? 15);
+        if ($maxChildren < 1 || $maxChildren > 50) {
+            $maxChildren = 15;
+        }
+
         if (!$this->validUrl($url)) {
             $this->json(['error' => 'A valid http(s) URL is required'], 400);
         }
         try {
-            $spiderId = $this->zap->startSpider($url);
+            $spiderId = $this->zap->startSpider($url, $maxChildren);
             $this->json(['phase' => 'spider', 'url' => $url, 'spiderId' => $spiderId]);
         } catch (Throwable $e) {
             $this->json(['error' => $e->getMessage()], 502);
         }
     }
 
-    // POST /api/scan/active   body: {"url": "..."}  (call once the spider is at 100)
+    // POST /api/scan/active   body: {"url": "..."}  (call once the spider is ready)
     public function startActive(): void
     {
         $body = json_decode(file_get_contents('php://input'), true) ?? [];
@@ -55,16 +60,53 @@ class ScanController
         }
     }
 
+    // POST /api/scan/stop   body: {"spiderId": "...", "scanId": "..."}
+    public function stop(): void
+    {
+        $body = json_decode(file_get_contents('php://input'), true) ?? [];
+        $spiderId = trim($body['spiderId'] ?? '');
+        $scanId   = trim($body['scanId'] ?? '');
+        try {
+            if ($spiderId !== '') {
+                $this->zap->stopSpider($spiderId);
+            }
+            if ($scanId !== '') {
+                $this->zap->stopActiveScan($scanId);
+            }
+            if ($spiderId === '' && $scanId === '') {
+                $this->zap->stopSpider();
+                $this->zap->stopActiveScan();
+            }
+            $this->json(['success' => true, 'stopped' => true]);
+        } catch (Throwable $e) {
+            $this->json(['error' => $e->getMessage()], 502);
+        }
+    }
+
     // GET /api/scan/status?spiderId=...   or   ?scanId=...
     public function status(): void
     {
         try {
-            if (isset($_GET['scanId']) && $_GET['scanId'] !== '') {
-                $p = $this->zap->activeScanStatus($_GET['scanId']);
-                $this->json(['phase' => $p >= 100 ? 'done' : 'active', 'progress' => $p]);
+            $scanId = $_GET['scanId'] ?? '';
+            $spiderId = $_GET['spiderId'] ?? '';
+            $phase = 'spider';
+            $progress = 0;
+
+            if ($scanId !== '') {
+                $progress = $this->zap->activeScanStatus($scanId);
+                $phase = $progress >= 100 ? 'done' : 'active';
+            } elseif ($spiderId !== '') {
+                $progress = $this->zap->spiderStatus($spiderId);
+                $phase = $progress >= 100 ? 'spider_done' : 'spider';
             }
-            $p = $this->zap->spiderStatus($_GET['spiderId'] ?? '');
-            $this->json(['phase' => 'spider', 'progress' => $p]);
+
+            $liveSummary = $this->zap->alertsSummary();
+
+            $this->json([
+                'phase'         => $phase,
+                'progress'      => $progress,
+                'alertsSummary' => $liveSummary,
+            ]);
         } catch (Throwable $e) {
             $this->json(['error' => $e->getMessage()], 502);
         }
@@ -90,6 +132,10 @@ class ScanController
                         'risk'        => $risk,
                         'description' => $a['description'] ?? '',
                         'solution'    => $a['solution'] ?? '',
+                        'evidence'    => $a['evidence'] ?? '',
+                        'cweid'       => $a['cweid'] ?? '',
+                        'wascid'      => $a['wascid'] ?? '',
+                        'reference'   => $a['reference'] ?? '',
                         'urls'        => [],
                     ];
                 }

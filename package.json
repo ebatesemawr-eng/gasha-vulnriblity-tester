@@ -1,0 +1,10 @@
+{
+  "name": "gasha-vulnriblity-tester",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix gasha-frontend run dev",
+    "build": "npm --prefix gasha-frontend run build",
+    "preview": "npm --prefix gasha-frontend run preview"
+  }
+}

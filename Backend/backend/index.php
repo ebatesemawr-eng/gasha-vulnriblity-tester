@@ -1,7 +1,8 @@
 <?php
 
-// Change the port if your React dev server uses another one (3000 for CRA, 5173 for Vite)
-header('Access-Control-Allow-Origin: http://localhost:5173');
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '*';
+header("Access-Control-Allow-Origin: $origin");
+header('Access-Control-Allow-Credentials: true');
 header('Access-Control-Allow-Headers: Content-Type');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
 
