@@ -165,7 +165,10 @@ export async function askGashaAi({
     if (!auth.currentUser) {
       throw new Error('Sign in to Firebase before using GASHA AI.');
     }
-    await auth.currentUser.getIdToken();
+    // Refresh the cached token before Firebase AI Logic reads the Auth
+    // provider. This avoids sending an expired or stale credential after a
+    // long-lived browser session or a recent sign-in/configuration change.
+    await auth.currentUser.getIdToken(true);
   }
 
   const ai = getAiClient();
