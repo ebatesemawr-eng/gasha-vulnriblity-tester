@@ -11,8 +11,7 @@ import {
   FileSearch,
   Loader2,
   X,
-  Maximize2,
-  Minimize2,
+  MoveDiagonal2,
 } from 'lucide-react';
 import {
   aiConfigured,
@@ -134,7 +133,7 @@ export default function AiAssistant({
   const uid = user?.uid || null;
   const [messages, setMessages] = useState(() => loadAiChat(uid));
   const [input, setInput] = useState('');
-  const [expanded, setExpanded] = useState(false);
+  const [panelSize, setPanelSize] = useState({ width: 430, height: 650 });
   const [selectedScanId, setSelectedScanId] = useState(() =>
     activeScanOverride?.id ? String(activeScanOverride.id) : hist[0]?.id ? String(hist[0].id) : ''
   );
@@ -142,6 +141,46 @@ export default function AiAssistant({
   const [err, setErr] = useState('');
   const endRef = useRef(null);
   const consumedRef = useRef(null);
+  const resizeOriginRef = useRef(null);
+
+  const startResize = (event) => {
+    if (event.button !== 0 && event.pointerType !== 'touch') return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    resizeOriginRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      width: panelSize.width,
+      height: panelSize.height,
+    };
+  };
+
+  const resizePanel = (event) => {
+    const origin = resizeOriginRef.current;
+    if (!origin) return;
+    const maxWidth = Math.max(320, Math.min(760, window.innerWidth - 24));
+    const maxHeight = Math.max(420, Math.min(900, window.innerHeight - 32));
+    setPanelSize({
+      width: Math.max(320, Math.min(maxWidth, origin.width + origin.x - event.clientX)),
+      height: Math.max(420, Math.min(maxHeight, origin.height + origin.y - event.clientY)),
+    });
+  };
+
+  const stopResize = () => {
+    resizeOriginRef.current = null;
+  };
+
+  const resizeWithKeyboard = (event) => {
+    const step = event.shiftKey ? 48 : 24;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    const maxWidth = Math.max(320, Math.min(760, window.innerWidth - 24));
+    const maxHeight = Math.max(420, Math.min(900, window.innerHeight - 32));
+    setPanelSize((size) => ({
+      width: Math.max(320, Math.min(maxWidth, size.width + (event.key === 'ArrowLeft' ? step : event.key === 'ArrowRight' ? -step : 0))),
+      height: Math.max(420, Math.min(maxHeight, size.height + (event.key === 'ArrowUp' ? step : event.key === 'ArrowDown' ? -step : 0))),
+    }));
+  };
 
   useEffect(() => {
     setMessages(loadAiChat(uid));
@@ -255,7 +294,8 @@ export default function AiAssistant({
         </button>
       ) : (
         <section
-          className={`support-drawer ${expanded ? 'is-expanded' : ''}`}
+          className="support-drawer"
+          style={{ '--support-width': `${panelSize.width}px`, '--support-height': `${panelSize.height}px` }}
           role="dialog"
           aria-label={t('aiTitle')}
         >
@@ -276,12 +316,16 @@ export default function AiAssistant({
             <div className="support-head-actions">
               <button
                 type="button"
-                className="support-icon-btn"
-                onClick={() => setExpanded(!expanded)}
-                title={expanded ? 'Compact view' : 'Expand view'}
-                aria-label={expanded ? 'Compact view' : 'Expand view'}
+                className="support-icon-btn support-resize-btn"
+                onPointerDown={startResize}
+                onPointerMove={resizePanel}
+                onPointerUp={stopResize}
+                onPointerCancel={stopResize}
+                onKeyDown={resizeWithKeyboard}
+                title="Drag to resize · Use arrow keys to adjust"
+                aria-label="Resize support window. Drag to resize, or use arrow keys."
               >
-                {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+                <MoveDiagonal2 size={15} />
               </button>
               {messages.length > 0 && (
                 <button
