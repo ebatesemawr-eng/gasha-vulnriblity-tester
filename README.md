@@ -1,138 +1,90 @@
-# GASHA // Automated Vulnerability & Security Intelligence Platform
+# GASHA Vulnerability Scanner
 
-<p align="center">
-  <img src="gasha-frontend/public/logo.webp" alt="GASHA Logo" width="100" height="100" />
-</p>
+GASHA is a web application for running web security checks and reviewing findings. It includes a React interface, scan API handlers for Vercel, and a PHP integration for running scans through OWASP ZAP.
 
-<p align="center">
-  <strong>Next-Gen Automated Web Vulnerability Auditor & SAST/DAST Security Platform</strong>
-</p>
+> **Use only on systems you own or have explicit permission to assess.** Scanning third-party systems without authorization may be illegal and can disrupt service.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Status-Active-00ff66?style=flat-square&logo=shield" alt="Status" />
-  <img src="https://img.shields.io/badge/React-19-00e5ff?style=flat-square&logo=react" alt="React" />
-  <img src="https://img.shields.io/badge/Vite-Bundler-10b981?style=flat-square&logo=vite" alt="Vite" />
-  <img src="https://img.shields.io/badge/Security-OWASP%20Top%2010-38bdf8?style=flat-square&logo=security" alt="OWASP" />
-  <img src="https://img.shields.io/badge/License-MIT-gray?style=flat-square" alt="License" />
-</p>
+## What it does
 
----
+- Checks web responses for common security issues, including missing or weak security headers and exposed server information.
+- Runs scans through the hosted API flow and displays scan status and findings.
+- Presents findings with severity, evidence, and remediation guidance.
+- Saves scan history in the browser and provides report export tools.
+- Includes a vulnerability learning lab, security news view, and optional Firebase sign-in and AI support.
 
-## 🛡️ Overview
+GASHA is an aid to security review, not a replacement for a qualified penetration test. Findings can be incomplete or produce false positives; verify them independently.
 
-**GASHA** is an enterprise-grade automated web vulnerability scanner and code auditor designed to help developers, security researchers, and teams detect critical security flaws before adversaries can exploit them. 
+## Technology
 
-Featuring a futuristic cyber-HUD interface, GASHA combines real-time URL surface crawlers, dynamic fuzzing, and heuristic static code analysis to surface OWASP Top 10 risks, security header misconfigurations, and source code logic flaws with actionable, developer-ready remediation guidance.
+- React and Vite frontend (`gasha-frontend/`)
+- Node.js serverless API routes (`api/`)
+- Optional PHP API and OWASP ZAP integration (`Backend/backend/`)
+- Firebase Authentication and Firebase AI Logic (optional)
 
----
+## Requirements
 
-## ✨ Key Features
+- Node.js 18 or newer and npm
+- PHP and Composer only if using the PHP/ZAP backend
+- OWASP ZAP for the local PHP/ZAP scanning setup
 
-- **🌐 Dynamic Application Security Testing (DAST):**  
-  Automated multi-endpoint crawler and active vulnerability scanner that tests targets for SQL Injection (SQLi), Cross-Site Scripting (XSS), Cross-Site Request Forgery (CSRF), and security header leakages.
+## Run the frontend locally
 
-- **💻 Static Application Security Testing (SAST):**  
-  Source code analyzer that inspects application files for hardcoded secrets, dangerous sinks (`innerHTML`, `eval`), and improper input validation patterns.
+From the repository root:
 
-- **🔬 Interactive Vulnerability & Remediation Lab:**  
-  A built-in interactive sandbox allowing developers to explore exploit vectors side-by-side with verified code patches and CVSS 3.1 impact scores.
+```bash
+npm install --prefix gasha-frontend
+cp gasha-frontend/.env.example gasha-frontend/.env
+```
 
-- **📡 Real-Time Threat Intelligence & Live Ticker:**  
-  Integrated cyber news aggregator and telemetry ticker tracking live CVE advisories, zero-day alerts, and industry threat feeds.
+Fill in the Firebase values in `gasha-frontend/.env` if you want Firebase sign-in or AI support. You can leave them empty when you do not need those features. Restart Vite after changing environment values.
 
-- **📊 Comprehensive Audit Reports:**  
-  One-click export of verified scan results to detailed HTML executive summaries and structured CSV data.
+Start the development server:
 
-- **⚡ Modern Futuristic HUD Interface:**  
-  Designed with an edge-to-edge responsive layout, 3D holographic tilt physics, real-time radar HUD canvas, and optional Web Audio API procedural sound feedback.
+```bash
+npm run dev
+```
 
----
+Open the URL printed by Vite (normally `http://localhost:5173`). To create a production build:
 
-## 🛠️ Tech Stack
+```bash
+npm run build
+```
 
-- **Frontend:** [React](https://react.dev/), [Vite](https://vitejs.dev/)
-- **Icons & Visuals:** [Lucide React](https://lucide.dev/), HTML5 Canvas 2D (Interactive Radar & Matrix Streams)
-- **Audio:** Web Audio API Procedural Synthesizer
-- **Authentication:** Firebase Auth (Google, GitHub, Facebook)
-- **Styling:** Vanilla CSS with custom design tokens (Cyber Obsidian, Neon Green & Electric Cyan)
+The frontend's scan requests use the `/api` routes in the repository root. Running only the Vite development server does not start the PHP/ZAP service. For local PHP/ZAP scans, configure OWASP ZAP and the PHP backend separately; see `Backend/backend/` and `start.sh` for the current development setup.
 
----
+## Environment configuration
 
-## 🚀 Getting Started
+The frontend reads Firebase settings from `gasha-frontend/.env`:
 
-### Prerequisites
+```dotenv
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_APP_ID=
+VITE_FIREBASE_APPCHECK_SITE_KEY=
+VITE_FIREBASE_AI_MODEL=
+```
 
-- [Node.js](https://nodejs.org/) (v18 or higher recommended)
-- [npm](https://www.npmjs.com/) or [yarn](https://yarnpkg.com/)
+Vite embeds `VITE_` values in the browser bundle, so do not put private server credentials or secrets in these variables. Restrict Firebase API keys in Firebase/Google Cloud settings. Keep local `.env` files out of commits; commit the placeholder `.env.example` instead.
 
-### Installation & Local Setup
+## Deploy
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/ebatesemawr-eng/gasha-vulnriblity-tester.git
-   cd gasha-vulnriblity-tester
-   ```
+The repository includes Vercel configuration for serving the frontend and `/api` serverless functions. Import the repository into Vercel, set the project environment variables there, and deploy. The PHP/ZAP service is a separate backend and is not started by the Vercel frontend deployment; configure a reachable backend if you intend to use that scan path.
 
-2. **Navigate to the frontend directory:**
-   ```bash
-   cd gasha-frontend
-   ```
-
-3. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-4. **Launch the local development server:**
-   ```bash
-   npm run dev
-   ```
-   Open `http://localhost:5173` in your browser.
-
-5. **Build for production:**
-   ```bash
-   npm run build
-   ```
-
----
-
-## 📁 Project Structure
+## Repository layout
 
 ```text
-gasha-vulnriblity-tester/
-├── Backend/                 # Scanner backend engine & API services
-├── gasha-frontend/          # Web application client
-│   ├── public/              # Static assets (logos, shield graphic)
-│   ├── src/
-│   │   ├── auth.js          # Authentication handlers
-│   │   ├── config.js        # Global app settings & social links
-│   │   ├── CyberTicker.jsx  # Live cyber threat telemetry ticker
-│   │   ├── Dash.jsx         # SOC Dashboard & scan history console
-│   │   ├── FuturisticRadar.jsx # 360° rotating radar HUD canvas
-│   │   ├── i18n.js          # Bilingual translations (English & Amharic)
-│   │   ├── main.jsx         # Main router, header, and hero view
-│   │   ├── Matrix.jsx       # Interactive cursor constellation rain
-│   │   ├── NewsFeed.jsx     # Threat intel news feed
-│   │   ├── report.js        # HTML / CSV report generator
-│   │   ├── scanApi.js       # Scan engine API connector
-│   │   ├── sound.js         # Web Audio API cyber synthesizer
-│   │   ├── style.css        # Futuristic cyber theme styles
-│   │   └── VulnerabilityLab.jsx # Interactive exploit & patch lab
-│   ├── index.html           # HTML entry point with JetBrains Mono font
-│   └── package.json
+.
+├── api/                    # Serverless scan, news, and breach API handlers
+├── Backend/backend/        # PHP API and OWASP ZAP service
+├── gasha-frontend/         # React/Vite application
+│   ├── public/             # Images and other static assets
+│   └── src/                # UI, authentication, scan client, and reports
+├── package.json            # Root convenience scripts
+├── start.sh                # Local development startup helper
 └── README.md
 ```
 
----
+## License
 
-## ⚖️ Ethical Use & Disclaimer
-
-> [!IMPORTANT]
-> **GASHA is intended solely for authorized security assessments, defensive hardening, and educational research.**  
-> Users must obtain explicit written authorization before scanning any third-party website, server, or application. Unauthorized security testing may violate local and international cyber laws.
-
----
-
-## 📄 License
-
-This project is open-source and available under the [MIT License](LICENSE).
+No license file is currently included. Add a `LICENSE` file before describing this project as open source under a specific license.

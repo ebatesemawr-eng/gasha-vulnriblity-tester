@@ -71,7 +71,7 @@ export default function NewsFeed({ t, lang }) {
         throw new Error('Invalid news payload received.');
       }
     } catch (err) {
-      console.error('Failed to load hacking news:', err);
+      console.error('Failed to load security news:', err);
       setError(err.message || 'Could not connect to the news feed API.');
     } finally {
       setLoading(false);
@@ -108,12 +108,12 @@ export default function NewsFeed({ t, lang }) {
           <div className="live-status-pill">
             <span className="live-pulse" />
             <Radio size={14} className="live-icon" />
-            <span className="live-text">LIVE HACKING THREAT INTEL</span>
+            <span className="live-text">THREAT INTELLIGENCE FEED</span>
             <span className="source-tag">• THE HACKER NEWS</span>
           </div>
-          <h3 className="news-feed-headline">Real-Time Cyber Hacking & Threat Radar</h3>
+          <h3 className="news-feed-headline">Cybersecurity Advisories &amp; Threat Intelligence</h3>
           <p className="news-feed-sub">
-            Continuous threat intelligence tracking exploits, ransomware strains, active zero-days, and major corporate data breaches.
+            Curated security reporting tracking vulnerability disclosures, ransomware activity, malware campaigns, and data breaches.
           </p>
         </div>
 
@@ -123,7 +123,7 @@ export default function NewsFeed({ t, lang }) {
             type="button"
             onClick={() => fetchNews(true)}
             disabled={refreshing || loading}
-            title="Refresh latest hacking headlines"
+            title="Refresh latest security advisories"
           >
             <RotateCw size={15} className={refreshing ? 'spin-anim' : ''} />
             <span>{refreshing ? 'Syncing...' : 'Refresh Feed'}</span>
@@ -138,7 +138,7 @@ export default function NewsFeed({ t, lang }) {
           <Search size={18} className="search-ico" />
           <input
             type="text"
-            placeholder="Search cyber attacks, zero-days, ransomware, targets..."
+            placeholder="Search CVEs, vulnerabilities, ransomware, advisories..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -168,7 +168,7 @@ export default function NewsFeed({ t, lang }) {
                 {cat === 'Ransomware' && <Lock size={13} style={{ marginRight: 6 }} />}
                 {cat === 'Vulnerabilities & Exploits' && <Bug size={13} style={{ marginRight: 6 }} />}
                 {cat === 'Breaches & Cyber Attacks' && <ShieldAlert size={13} style={{ marginRight: 6 }} />}
-                {cat}
+                {cat === 'Hacking Intel' ? 'Security Intel' : cat}
               </button>
             );
           })}
@@ -181,7 +181,7 @@ export default function NewsFeed({ t, lang }) {
           <ShieldAlert size={20} color="#F87171" />
           <div className="news-alert-content">
             <strong>Feed Synchronization Warning</strong>
-            <p>{error} (Showing offline / cached hacking intelligence if available)</p>
+            <p>{error} (Showing cached threat intelligence if available)</p>
           </div>
           <button className="btn s" type="button" onClick={() => fetchNews(true)}>
             Retry Connection
@@ -209,8 +209,8 @@ export default function NewsFeed({ t, lang }) {
       {!loading && filteredArticles.length === 0 && (
         <div className="news-empty-state">
           <Newspaper size={44} color="var(--text2)" />
-          <h4>No matching hacking incidents found</h4>
-          <p>Try searching for a different keyword or switch to another threat category.</p>
+          <h4>No matching advisories found</h4>
+          <p>Try searching with another keyword or switching to a different threat category.</p>
           <button
             className="btn s"
             type="button"
@@ -244,7 +244,7 @@ export default function NewsFeed({ t, lang }) {
           <div className="featured-content">
             <div className="featured-meta-row">
               <span className="breaking-badge">
-                <Flame size={13} /> BREAKING INTEL
+                <Flame size={13} /> FEATURED ADVISORY
               </span>
               <span
                 className="category-badge"
@@ -254,7 +254,7 @@ export default function NewsFeed({ t, lang }) {
                   color: (CATEGORY_COLORS[featured.category] || CATEGORY_COLORS['Hacking Intel']).text,
                 }}
               >
-                {featured.category}
+                {featured.category === 'Hacking Intel' ? 'Security Intel' : featured.category}
               </span>
               <span className="time-badge">
                 <Clock size={13} /> {featured.time_ago || featured.published_at}
@@ -321,7 +321,7 @@ export default function NewsFeed({ t, lang }) {
                         color: catStyle.text,
                       }}
                     >
-                      {item.category}
+                      {item.category === 'Hacking Intel' ? 'Security Intel' : item.category}
                     </span>
                     <span className="card-time">
                       <Clock size={12} /> {item.time_ago}

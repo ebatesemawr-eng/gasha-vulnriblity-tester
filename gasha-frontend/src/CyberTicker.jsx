@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldAlert, Zap, Radio, Lock, Terminal, Activity, Flame, Newspaper } from 'lucide-react';
+import { ShieldAlert, Zap, Radio, Lock, Globe, Activity, Flame } from 'lucide-react';
 import { getNews } from './scanApi.js';
 
 const BASE_ITEMS = [
-  { icon: ShieldAlert, tag: 'ZERO-DAY DETECTED', text: 'CVE-2026-8812 SQL Fuzzing Vectors Neutralized' },
-  { icon: Zap, tag: 'SCAN ACCURACY', text: '99.98% Heuristic Precision Across Modern Frameworks' },
-  { icon: Radio, tag: 'LIVE HONEYPOT', text: '18,490 Malicious Probes Triaged in Last 24h' },
-  { icon: Lock, tag: 'TLS 1.3 POST-QUANTUM', text: 'Kyber-768 Cipher Suite Verification Active' },
-  { icon: Terminal, tag: 'SAST REPO ENGINE', text: 'Static AST Security Inspector Ready for Source Audits' },
-  { icon: Activity, tag: 'OWASP TOP 10', text: 'Complete Automated Audit Coverage 2026 Ready' },
+  { icon: ShieldAlert, tag: 'DAST ENGINE', text: 'Automated web crawling and vulnerability inspection ready' },
+  { icon: Lock, tag: 'SECURITY HEADERS', text: 'Verification for CSP, HSTS, X-Frame-Options, and Referrer-Policy' },
+  { icon: Globe, tag: 'TRANSPORT AUDIT', text: 'HTTPS enforcement and session cookie flag analysis' },
+  { icon: Activity, tag: 'OWASP TOP 10', text: 'Assessment coverage for SQLi, XSS, CSRF, and misconfigurations' },
+  { icon: Zap, tag: 'QUICK SCAN', text: 'Rapid passive endpoint posture checks in under 30 seconds' },
+  { icon: Radio, tag: 'EXPORTABLE REPORTS', text: 'Structured HTML and CSV security assessment exports' },
 ];
 
 export default function CyberTicker() {
@@ -20,7 +20,7 @@ export default function CyberTicker() {
         if (Array.isArray(articles) && articles.length > 0) {
           const newsItems = articles.slice(0, 4).map((a) => ({
             icon: Flame,
-            tag: (a.category || 'LIVE INTEL').toUpperCase(),
+            tag: (a.category === 'Hacking Intel' ? 'SECURITY INTEL' : (a.category || 'THREAT INTEL')).toUpperCase(),
             text: a.title,
             link: a.link,
           }));
@@ -38,7 +38,7 @@ export default function CyberTicker() {
         if (!active || !res || !Array.isArray(res.articles) || res.articles.length === 0) return;
         const newsItems = res.articles.slice(0, 5).map((a) => ({
           icon: Flame,
-          tag: (a.category || 'LIVE INTEL').toUpperCase(),
+          tag: (a.category === 'Hacking Intel' ? 'SECURITY INTEL' : (a.category || 'THREAT INTEL')).toUpperCase(),
           text: a.title,
           link: a.link,
         }));
@@ -52,7 +52,7 @@ export default function CyberTicker() {
   }, []);
 
   return (
-    <div className="cyber-ticker-bar" aria-label="Real-time Cyber Threat Telemetry">
+    <div className="cyber-ticker-bar" aria-label="Security Advisories and Platform Capabilities">
       <div className="ticker-badge">
         <span className="ticker-live-dot" />
         <span>THREAT INTEL</span>
@@ -71,7 +71,6 @@ export default function CyberTicker() {
                     target="_blank"
                     rel="noreferrer"
                     className="ticker-text"
-                    style={{ color: 'inherit', textDecoration: 'none' }}
                   >
                     {item.text}
                   </a>

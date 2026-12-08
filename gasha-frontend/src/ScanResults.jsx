@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Donut, RC } from './ScanViz.jsx';
 import { downloadReport, downloadCsv } from './report.js';
-import { ChevronDown, ChevronUp, ExternalLink, ShieldAlert, CheckCircle2, AlertTriangle, Info } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, Sparkles } from 'lucide-react';
 
 const LEVELS = ['High', 'Medium', 'Low', 'Informational'];
 const track = { background: 'rgba(128,128,128,.25)', borderRadius: 4, height: 8 };
@@ -16,7 +16,7 @@ function Card({ title, children, style }) {
   );
 }
 
-export default function ScanResults({ res, scan }) {
+export default function ScanResults({ res, scan, onAskAi }) {
   const [expanded, setExpanded] = useState({});
   const [filterRisk, setFilterRisk] = useState('All');
 
@@ -32,10 +32,10 @@ export default function ScanResults({ res, scan }) {
     <div className="panel" style={{ marginTop: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
         <div>
-          <b style={{ fontSize: 20 }}>Audit Results</b>
+          <b style={{ fontSize: 20 }}>Scan Results</b>
           {scan && (
             <div style={{ fontSize: 13, opacity: 0.7, marginTop: 4 }}>
-              Target: <span style={{ color: '#00ff66' }}>{scan.url}</span> · {total} vulnerabilities identified
+              Target: <span style={{ color: '#00ff66' }}>{scan.url}</span> · {total} finding{total !== 1 ? 's' : ''} identified
             </div>
           )}
         </div>
@@ -53,29 +53,24 @@ export default function ScanResults({ res, scan }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))', gap: 12 }}>
         {LEVELS.map((k) => (
-          <div
+          <button
             key={k}
+            type="button"
+            className={`risk-filter-card ${filterRisk === k ? 'is-selected' : ''}`}
             onClick={() => setFilterRisk(filterRisk === k ? 'All' : k)}
-            style={{
-              padding: 12,
-              borderRadius: 8,
-              border: '1px solid ' + RC[k],
-              cursor: 'pointer',
-              background: filterRisk === k ? 'rgba(255,255,255,0.06)' : 'transparent',
-              transition: 'background .2s',
-            }}
+            style={{ borderColor: RC[k] }}
           >
             <div style={{ fontSize: 28, color: RC[k], fontWeight: 700 }}>{n(k)}</div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
               <span>{k}</span>
-              {filterRisk === k && <span style={{ fontSize: 11, color: RC[k] }}>● Filtered</span>}
+              {filterRisk === k && <span style={{ fontSize: 11, color: RC[k] }}>Filtered</span>}
             </div>
-          </div>
+          </button>
         ))}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 16, marginTop: 20 }}>
-        <Card title="Severity distribution">
+        <Card title="Severity Distribution">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, flexWrap: 'wrap' }}>
             <Donut parts={LEVELS.map((k) => [RC[k], n(k)])} label="issues" />
             <div>
@@ -91,7 +86,7 @@ export default function ScanResults({ res, scan }) {
           </div>
         </Card>
 
-        <Card title="Issues by severity">
+        <Card title="Findings by Severity">
           {LEVELS.map((k) => (
             <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '10px 0' }}>
               <span style={{ flex: '0 0 96px', fontSize: 13 }}>{k}</span>
@@ -104,7 +99,7 @@ export default function ScanResults({ res, scan }) {
         </Card>
       </div>
 
-      <Card title="Detailed Vulnerabilities & Remediation Guidance" style={{ marginTop: 20 }}>
+      <Card title="Findings & Remediation Guidance" style={{ marginTop: 20 }}>
         <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
           {['All', ...LEVELS].map((r) => (
             <button
@@ -147,17 +142,11 @@ export default function ScanResults({ res, scan }) {
                       transition: 'border-color .2s',
                     }}
                   >
-                    <div
+                    <button
+                      type="button"
+                      className="finding-row-trigger"
                       onClick={() => toggleExpand(key)}
-                      style={{
-                        padding: '12px 14px',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 12,
-                        flexWrap: 'wrap',
-                      }}
+                      aria-expanded={isOpen}
                     >
                       <div style={{ flex: '1 1 280px', minWidth: 0 }}>
                         <div style={{ fontSize: 14, fontWeight: 600, color: isOpen ? RC[k] : 'inherit' }}>
@@ -165,7 +154,7 @@ export default function ScanResults({ res, scan }) {
                         </div>
                         {!isOpen && a.solution && (
                           <div style={{ fontSize: 12, opacity: 0.65, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 2 }}>
-                            Fix: {a.solution}
+                            Remediation: {a.solution}
                           </div>
                         )}
                       </div>
@@ -179,7 +168,7 @@ export default function ScanResults({ res, scan }) {
                         </span>
                         {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                       </div>
-                    </div>
+                    </button>
 
                     {isOpen && (
                       <div style={{ padding: '0 14px 14px 14px', borderTop: '1px solid rgba(128,128,128,.15)', marginTop: 4 }}>
@@ -197,7 +186,7 @@ export default function ScanResults({ res, scan }) {
                         {a.solution && (
                           <div style={{ marginTop: 12 }}>
                             <div style={{ fontSize: 12, fontWeight: 700, color: '#00ff66', letterSpacing: 0.5, marginBottom: 4 }}>
-                              RECOMMENDED SOLUTION & REMEDIATION
+                              RECOMMENDED REMEDIATION
                             </div>
                             <div style={{ fontSize: 13, lineHeight: 1.5, background: 'rgba(0,255,102,0.06)', padding: 10, borderRadius: 6, border: '1px solid rgba(0,255,102,0.2)', whiteSpace: 'pre-line' }}>
                               {a.solution}
@@ -228,10 +217,24 @@ export default function ScanResults({ res, scan }) {
                             {a.reference.split('\n').filter(Boolean).map((ref, idx) => (
                               <span key={idx} style={{ marginRight: 8 }}>
                                 <a href={ref} target="_blank" rel="noreferrer" style={{ color: '#38bdf8' }}>
-                                  Link {idx + 1}
+                                  Reference {idx + 1}
                                 </a>
                               </span>
                             ))}
+                          </div>
+                        )}
+
+                        {typeof onAskAi === 'function' && (
+                          <div style={{ marginTop: 12 }}>
+                            <button
+                              type="button"
+                              className="btn"
+                              style={{ fontSize: 12, padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                              onClick={() => onAskAi(a, scan)}
+                            >
+                              <Sparkles size={14} color="#00ff66" />
+                              <span>Explain &amp; Fix with AI</span>
+                            </button>
                           </div>
                         )}
                       </div>

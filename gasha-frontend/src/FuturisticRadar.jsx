@@ -11,10 +11,10 @@ export default function FuturisticRadar() {
     let animId;
 
     const blips = [
-      { r: 85, angle: 0.8, size: 4, label: 'XSS FILTER' },
-      { r: 130, angle: 2.2, size: 5, label: 'SQLi ENGINE' },
-      { r: 175, angle: 4.1, size: 4, label: 'SSL HANDSHAKE' },
-      { r: 110, angle: 5.3, size: 4.5, label: 'AUTH BYPASS' },
+      { r: 85, angle: 0.8, size: 4, label: 'XSS CHECK' },
+      { r: 130, angle: 2.2, size: 5, label: 'SQLi PROBE' },
+      { r: 175, angle: 4.1, size: 4, label: 'TLS / SSL' },
+      { r: 110, angle: 5.3, size: 4.5, label: 'CSP HEADER' },
     ];
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -92,7 +92,7 @@ export default function FuturisticRadar() {
       ctx.stroke();
       ctx.restore();
 
-      // Render Threat Target Blips
+      // Render Target Checkpoints
       blips.forEach((blip) => {
         const bx = cx + Math.cos(blip.angle) * blip.r;
         const by = cy + Math.sin(blip.angle) * blip.r;
@@ -107,14 +107,12 @@ export default function FuturisticRadar() {
         ctx.shadowBlur = intensity > 0.8 ? 18 : 8;
         ctx.fill();
 
-        // Target Reticle Box
         if (intensity > 0.7) {
           ctx.strokeStyle = `rgba(0, 255, 0, ${intensity * 0.95})`;
           ctx.lineWidth = 1;
           const boxSize = 12;
           ctx.strokeRect(bx - boxSize / 2, by - boxSize / 2, boxSize, boxSize);
 
-          // Mini coordinate tag (White text)
           ctx.font = '8px "JetBrains Mono", monospace';
           ctx.fillStyle = '#ffffff';
           ctx.fillText(blip.label, bx + 10, by - 6);
@@ -143,7 +141,7 @@ export default function FuturisticRadar() {
         <div className="shield-targeting-reticle" />
         <img
           src="/shield.webp"
-          alt="GASHA Quantum Shield"
+          alt="GASHA Security Shield"
           className="radar-shield-img"
           width="260"
           height="260"
@@ -151,23 +149,22 @@ export default function FuturisticRadar() {
         <div className="shield-quantum-halo" />
       </div>
 
-      {/* Floating HUD Telemetry Chips */}
       <div className="hud-telemetry-chip chip-top-left">
         <span className="chip-indicator" />
-        <span className="chip-label">OWASP 2026: ACTIVE</span>
+        <span className="chip-label">OWASP TOP 10: ACTIVE</span>
       </div>
 
       <div className="hud-telemetry-chip chip-top-right">
         <span className="chip-indicator pulse" />
-        <span className="chip-label">HEURISTIC AI: 99.8%</span>
+        <span className="chip-label">DAST ENGINE: READY</span>
       </div>
 
       <div className="hud-telemetry-chip chip-bottom-left">
-        <span className="chip-label">LATENCY: 12ms</span>
+        <span className="chip-label">MODE: AGENTLESS</span>
       </div>
 
       <div className="hud-telemetry-chip chip-bottom-right">
-        <span className="chip-label">DEFENSE: SECURED</span>
+        <span className="chip-label">TLS &amp; HEADERS: VERIFIED</span>
       </div>
     </div>
   );

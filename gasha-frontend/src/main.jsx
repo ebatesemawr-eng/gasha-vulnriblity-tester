@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  Search, Code, FileText, ShieldCheck, Sun, Moon, Menu, ArrowRight,
-  Send, Shield, Zap, Activity, Cpu, CheckCircle2, ChevronRight, Lock,
-  Globe, Radio, Terminal, Volume2, VolumeX, Binary, X as CloseIcon
+  Search, FileText, ShieldCheck, Sun, Moon, Menu, ArrowRight,
+  Send, Shield, Zap, Cpu, CheckCircle2, Lock,
+  Globe, Radio, Volume2, VolumeX, Binary, X as CloseIcon, Loader2
 } from 'lucide-react';
 import { T } from './i18n.js';
 import { Facebook, Github, X, Instagram } from './icons.jsx';
@@ -14,11 +14,13 @@ import CyberTicker from './CyberTicker.jsx';
 import VulnerabilityLab from './VulnerabilityLab.jsx';
 import { isSoundEnabled, toggleSound, playCyberBlip, playLaunchAuditSound } from './sound.js';
 import { EMAIL, SOCIALS, RESOURCES } from './config.js';
-import { configured, watch, signIn, logOut } from './auth.js';
+import { watch, logOut } from './auth.js';
+import AuthForm from './AuthForm.jsx';
 import './style.css';
 
-const DASH = ['overview', 'scan', 'code', 'history', 'vulns', 'explore', 'news', 'reports', 'prefs'];
-const PAGES = ['home', 'about', 'login', ...DASH];
+const DASH = ['overview', 'scan', 'history', 'vulns', 'explore', 'news', 'reports', 'prefs'];
+const AUTH_PAGES = ['login', 'signup', 'register'];
+const PAGES = ['home', 'about', ...AUTH_PAGES, ...DASH];
 const NAV = [['home', 'nHome'], ['scan', 'nScan'], ['reports', 'nReports'], ['about', 'nAbout']];
 const store = (k, v) => {
   try {
@@ -32,22 +34,14 @@ const current = () => {
   return PAGES.includes(h) ? h : 'home';
 };
 const CARDS = [
-  [Search, 'c1', 'MOD-01', 'DAST Web Surface', 'Active fuzzing, SQLi, XSS, CSRF & header leakage audits.'],
-  [Code, 'c2', 'MOD-02', 'SAST Source Inspection', 'Heuristic code inspection for hardcoded keys & logic bugs.'],
-  [FileText, 'c3', 'MOD-03', 'Remediation Intelligence', 'Developer-ready mitigation roadmaps & downloadable reports.'],
-  [ShieldCheck, 'c4', 'MOD-04', 'Continuous Hardening', 'Industry-standard OWASP Top 10 compliance & defense posture.']
+  [Search, 'c1', 'DAST', 'Web Surface Scanning', 'Automated endpoint discovery and testing for SQLi, XSS, CSRF, and misconfigurations.'],
+  [Lock, 'c2', 'POSTURE', 'HTTP & TLS Verification', 'Evaluation of CSP, HSTS, X-Frame-Options, Referrer-Policy, and cookie flags.'],
+  [FileText, 'c3', 'REPORTS', 'Structured Audit Exports', 'Severity distributions, affected URLs, and exportable HTML and CSV reports.'],
+  [ShieldCheck, 'c4', 'OWASP', 'Actionable Guidance', 'Practical remediation recommendations aligned with OWASP Top 10 standards.']
 ];
 const ICON = { Facebook, GitHub: Github, X, Instagram, Telegram: Send };
-const G = () => (
-  <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
-    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-  </svg>
-);
 
-function TiltCard({ children, className = '' }) {
+function FeatureCard({ children, className = '' }) {
   return (
     <div className={className}>
       {children}
@@ -59,9 +53,9 @@ function App() {
   const [page, setPage] = useState(current);
   const [menu, setMenu] = useState(false);
   const [user, setUser] = useState(undefined);
-  const [msg, setMsg] = useState(null);
   const [quickUrl, setQuickUrl] = useState('');
   const [soundOn, setSoundOn] = useState(isSoundEnabled);
+  const [scanMode, setScanMode] = useState(() => store('gasha-default-scan-mode') === 'full' ? 'full' : 'quick');
   const [matrixMotion, setMatrixMotion] = useState(() => store('gasha-matrix-motion') !== 'off');
   const [theme, setTheme] = useState(() => store('gasha-theme') === 'light' ? 'light' : 'dark');
   const [lang, setLang] = useState(() => store('gasha-lang') === 'am' ? 'am' : 'en');
@@ -69,14 +63,13 @@ function App() {
 
   useEffect(() => watch((u) => setUser(u)), []);
   useEffect(() => {
-    if (user && page === 'login') location.hash = 'overview';
+    if (user && AUTH_PAGES.includes(page)) location.hash = 'overview';
   }, [user, page]);
 
   useEffect(() => {
     const f = () => {
       setPage(current());
       setMenu(false);
-      setMsg(null);
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', f);
@@ -90,18 +83,9 @@ function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = t('brand') + ' // Quantum Cyber Defense';
+    document.title = `${t('brand')} — Web Security & Vulnerability Scanner`;
     store('gasha-lang', lang);
   }, [lang]);
-
-  async function go(k) {
-    if (!configured) return setMsg('authSetup');
-    try {
-      await signIn(k);
-    } catch (e) {
-      setMsg('authFail');
-    }
-  }
 
   function handleQuickAudit(e) {
     e.preventDefault();
@@ -113,15 +97,21 @@ function App() {
     location.hash = 'scan';
   }
 
+  function changeScanMode(nextMode) {
+    setScanMode(nextMode);
+    store('gasha-default-scan-mode', nextMode);
+  }
+
   const protectedPage = DASH.includes(page);
   const gated = protectedPage && !user;
+  const isAuthPage = AUTH_PAGES.includes(page);
   const view = gated ? 'login' : page;
 
   return (
     <>
       <Matrix theme={theme} enabled={matrixMotion} />
 
-      {/* Futuristic Fixed Header */}
+      {/* Header */}
       <header className="hud-header">
         <div className="hud-header-container">
           <div className="hud-header-left">
@@ -165,9 +155,14 @@ function App() {
                 {t('logout')}
               </button>
             ) : (
-              <a className="hud-mob-auth" href="#login" onClick={() => setMenu(false)}>
-                {t('login')}
-              </a>
+              <>
+                <a className="hud-mob-auth" href="#login" onClick={() => setMenu(false)}>
+                  {t('tabSignIn')}
+                </a>
+                <a className="hud-mob-auth" href="#signup" onClick={() => setMenu(false)}>
+                  {t('signUpNav')}
+                </a>
+              </>
             )}
           </nav>
 
@@ -203,8 +198,8 @@ function App() {
                 className={`hud-icon-toggle ${soundOn ? 'sound-active' : ''}`}
                 type="button"
                 onClick={() => setSoundOn(toggleSound())}
-                aria-label="Toggle Cyber Sound Effects"
-                title={soundOn ? 'Cyber SFX Active (Click to mute)' : 'Enable Cyber SFX'}
+                aria-label="Toggle UI Sound Effects"
+                title={soundOn ? 'Audio Feedback: On (Click to mute)' : 'Audio Feedback: Off (Click to enable)'}
               >
                 {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
               </button>
@@ -218,26 +213,48 @@ function App() {
                   store('gasha-matrix-motion', next ? 'on' : 'off');
                   playCyberBlip(1100, 0.04);
                 }}
-                aria-label="Toggle Matrix Background Motion"
-                title={matrixMotion ? 'Matrix Background Motion: ON (Click to turn off)' : 'Matrix Background Motion: OFF (Click to turn on)'}
+                aria-label="Toggle Background Matrix Animation"
+                title={matrixMotion ? 'Background Matrix: Enabled (Click to disable)' : 'Background Matrix: Disabled (Click to enable)'}
               >
                 <Binary size={15} />
               </button>
             </div>
 
-            {user ? (
-              <button className="hud-cta-btn hud-cta-secondary" type="button" onClick={() => logOut()}>
-                {t('logout')}
-              </button>
-            ) : (
-              <a
-                className="hud-cta-btn hud-cta-primary"
-                href="#scan"
-                onClick={() => playLaunchAuditSound()}
-              >
-                <Zap size={14} className="hud-zap-icon" />
-                <span>{t('start')}</span>
-              </a>
+            {user ? (() => {
+              const publicEmail = user.email && !user.email.endsWith('@users.gasha.local') ? user.email : '';
+              const chipLabel = user.username || user.displayName || (publicEmail ? publicEmail.split('@')[0] : 'Account');
+              const chipTitle = [user.username ? `@${user.username}` : '', user.fullName || user.displayName || '', publicEmail]
+                .filter((val, idx, arr) => val && arr.indexOf(val) === idx)
+                .join(' · ');
+              return (
+                <div className="hud-auth-group">
+                  <span className="hud-user-chip" title={chipTitle || chipLabel}>
+                    <span className="hud-user-dot" />
+                    <span>{chipLabel}</span>
+                  </span>
+                  <button className="hud-cta-btn hud-cta-secondary" type="button" onClick={() => logOut()}>
+                    {t('logout')}
+                  </button>
+                </div>
+              );
+            })() : (
+              <div className="hud-auth-group">
+                <a
+                  className="hud-cta-btn hud-cta-secondary hud-desktop-auth"
+                  href="#login"
+                  onClick={() => playCyberBlip(1000, 0.04)}
+                >
+                  <span>{t('tabSignIn')}</span>
+                </a>
+                <a
+                  className="hud-cta-btn hud-cta-primary"
+                  href="#scan"
+                  onClick={() => playLaunchAuditSound()}
+                >
+                  <Zap size={14} className="hud-zap-icon" />
+                  <span>{t('start')}</span>
+                </a>
+              </div>
             )}
 
             <button
@@ -256,45 +273,43 @@ function App() {
         </div>
       </header>
 
-      {/* Live Threat Intelligence Telemetry Ticker */}
+      {/* Threat Intelligence Ticker */}
       <CyberTicker />
 
       <main>
         {view === 'home' && (
           <section className="page on">
-            {/* Futuristic Hero Section */}
+            {/* Hero Section */}
             <div className="futuristic-hero">
               <div className="hero-content">
                 <div className="cyber-pill-eyebrow">
                   <Radio size={14} className="pulse-beacon" />
-                  <span>NEXT-GEN AUTOMATED VULNERABILITY AUDITOR</span>
+                  <span>{t('eyebrow')}</span>
                 </div>
 
                 <h1 className="hero-headline">
-                  Fortify Your Applications Before{' '}
-                  <span className="cyber-gradient-text">Breaches Happen.</span>
+                  {t('h1a')}{' '}
+                  <span className="cyber-gradient-text">{t('h1b')}</span>
                 </h1>
 
-                <p className="hero-lead">
-                  GASHA automatically scours web architectures and source repositories for OWASP Top 10 flaws,
-                  misconfigurations, and zero-day vulnerabilities. Gain immediate, bank-grade security visibility in seconds.
-                </p>
+                <p className="hero-lead">{t('lead')}</p>
 
-                {/* Instant Quick-Audit Input Terminal */}
+                {/* Quick Website Scan Form */}
                 <form className="hero-quick-terminal" onSubmit={handleQuickAudit}>
                   <div className="terminal-prompt-prefix">
-                    <Terminal size={16} />
-                    <span>target://</span>
+                    <Globe size={16} />
+                    <span>URL</span>
                   </div>
                   <input
                     type="url"
                     className="terminal-url-input"
-                    placeholder="https://your-domain.com"
+                    placeholder="https://example.com"
                     value={quickUrl}
                     onChange={(e) => setQuickUrl(e.target.value)}
+                    aria-label="Website URL to scan"
                   />
                   <button type="submit" className="terminal-launch-btn">
-                    <span>LAUNCH AUDIT</span>
+                    <span>{t('start')}</span>
                     <ArrowRight size={16} />
                   </button>
                 </form>
@@ -314,44 +329,44 @@ function App() {
                   </a>
                 </div>
 
-                {/* Micro Trust Indicators */}
+                {/* Key Capabilities */}
                 <div className="hero-trust-row">
-                  <span className="trust-item"><CheckCircle2 size={14} /> Zero Agent Installs</span>
-                  <span className="trust-item"><CheckCircle2 size={14} /> OWASP Top 10 Compliant</span>
-                  <span className="trust-item"><CheckCircle2 size={14} /> Real-Time Heuristics</span>
+                  <span className="trust-item"><CheckCircle2 size={14} /> Agentless Web Scanning</span>
+                  <span className="trust-item"><CheckCircle2 size={14} /> OWASP Top 10 Coverage</span>
+                  <span className="trust-item"><CheckCircle2 size={14} /> Exportable Audit Reports</span>
                 </div>
               </div>
 
-              {/* Holographic Radar HUD Display */}
+              {/* Radar Visualization */}
               <div className="hero-radar-wrapper">
                 <FuturisticRadar />
               </div>
             </div>
 
-            {/* High-Tech Telemetry Stats Ribbon */}
+            {/* Platform Summary Ribbon */}
             <div className="telemetry-ribbon">
               <div className="telemetry-col">
-                <div className="telemetry-val">100%</div>
-                <div className="telemetry-label">Automated Web Surface Analysis</div>
+                <div className="telemetry-val">OWASP</div>
+                <div className="telemetry-label">Top 10 Web Risk Coverage</div>
               </div>
               <div className="telemetry-col">
                 <div className="telemetry-val">&lt; 30s</div>
-                <div className="telemetry-label">Rapid Multi-Endpoint Triage</div>
+                <div className="telemetry-label">Rapid Passive Header Triage</div>
               </div>
               <div className="telemetry-col">
-                <div className="telemetry-val">OWASP</div>
-                <div className="telemetry-label">Complete Coverage Matrix</div>
+                <div className="telemetry-val">DAST</div>
+                <div className="telemetry-label">Crawling &amp; Active Vulnerability Checks</div>
               </div>
               <div className="telemetry-col">
-                <div className="telemetry-val">PRO-GRADE</div>
-                <div className="telemetry-label">Executive HTML & CSV Reports</div>
+                <div className="telemetry-val">HTML / CSV</div>
+                <div className="telemetry-label">Structured Security Reports</div>
               </div>
             </div>
 
-            {/* Futuristic Security Module Cards with 3D Holographic Tilt */}
+            {/* Core Security Capabilities */}
             <div className="cards">
               {CARDS.map(([I, k, codeName, techTitle, techDesc]) => (
-                <TiltCard className="card cyber-module-card" key={k}>
+                <FeatureCard className="card cyber-module-card" key={k}>
                   <div className="module-header-tag">
                     <span className="module-id">{codeName}</span>
                     <span className="module-pulse-dot" />
@@ -363,20 +378,21 @@ function App() {
                   <p className="card-primary-desc">{t(k + 'd')}</p>
                   <p className="card-tech-detail">{techDesc}</p>
                   <div className="module-card-footer">
-                    <span className="module-status">READY TO AUDIT</span>
-                    <ChevronRight size={14} className="module-arrow" />
+                    <span className="module-status">{techTitle}</span>
                   </div>
-                </TiltCard>
+                </FeatureCard>
               ))}
             </div>
 
-            {/* Interactive Live Vulnerability & Remediation Lab */}
+            {/* Interactive Vulnerability & Remediation Reference */}
             <VulnerabilityLab />
           </section>
         )}
 
         {protectedPage && user && (
           <Shell
+            key={user.uid || 'user'}
+            user={user}
             page={page}
             t={t}
             lang={lang}
@@ -388,6 +404,10 @@ function App() {
               setMatrixMotion(val);
               store('gasha-matrix-motion', val ? 'on' : 'off');
             }}
+            soundOn={soundOn}
+            onToggleSound={() => setSoundOn(toggleSound())}
+            scanMode={scanMode}
+            setScanMode={changeScanMode}
           />
         )}
 
@@ -396,7 +416,7 @@ function App() {
             <div className="wrap">
               <div className="cyber-pill-eyebrow">
                 <Shield size={14} />
-                <span>CYBER INTELLIGENCE ARCHITECTURE</span>
+                <span>Security Methodology</span>
               </div>
               <h2>{t('aTitle')}</h2>
               <p className="lead">{t('a1')}</p>
@@ -418,50 +438,24 @@ function App() {
           </section>
         )}
 
-        {view === 'login' && user === undefined && gated ? null : view === 'login' && (
-          <section className="page on">
-            <div className="auth">
-              <div className="auth-l">
-                <img src="/logo.webp" alt="GASHA Logo" width="84" height="84" />
-                <h2>{t('brand')}</h2>
-                <p>{t('fDesc')}</p>
-                <ul>
-                  {['aBen1', 'aBen2', 'aBen3'].map((k) => (
-                    <li key={k}>
-                      <ShieldCheck size={18} />
-                      {t(k)}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="auth-r">
-                <h2>{t('authTitle')}</h2>
-                <p className="lead">{gated ? t('need') : t('authSub')}</p>
-                <button className="btn prov" type="button" onClick={() => go('google')}>
-                  <G />
-                  {t('gG')}
-                </button>
-                <button className="btn prov" type="button" onClick={() => go('facebook')}>
-                  <Facebook size={20} color="#1877F2" />
-                  {t('gF')}
-                </button>
-                <button className="btn prov" type="button" onClick={() => go('github')}>
-                  <Github size={20} />
-                  {t('gH')}
-                </button>
-                {msg && (
-                  <p className="note" role="status">
-                    {t(msg)}
-                  </p>
-                )}
-                <p className="fine">{t('authNote')}</p>
-              </div>
+        {(gated || isAuthPage) && user === undefined ? (
+          <section className="page on auth-session-page" role="status" aria-label="Loading account">
+            <div className="auth-session-loading">
+              <span className="auth-session-spinner" aria-hidden="true"><Loader2 size={22} /></span>
             </div>
+          </section>
+        ) : (gated || isAuthPage) && (
+          <section className="page on">
+            <AuthForm
+              t={t}
+              gated={gated}
+              initialMode={page === 'signup' || page === 'register' ? 'signup' : 'signin'}
+            />
           </section>
         )}
       </main>
 
-      {/* High-Tech Edge-to-Edge Footer */}
+      {/* Footer */}
       <footer className="foot">
         <div className="fgrid">
           <div className="fb">

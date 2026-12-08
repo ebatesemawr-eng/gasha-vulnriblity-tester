@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import { Check, ShieldAlert, Square } from 'lucide-react';
 
 const STEPS = [
-  ['Crawl', 'Mapping pages and endpoints'],
-  ['Scan', 'Testing for XSS, injection and misconfigurations'],
-  ['Report', 'Preparing your results'],
+  ['Crawl', 'Discovering pages and endpoints'],
+  ['Scan', 'Evaluating endpoints for vulnerabilities and misconfigurations'],
+  ['Report', 'Compiling assessment results'],
 ];
 
 function MatrixRain() {
   const ref = useRef(null);
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const c = ref.current;
     if (!c) return;
     const ctx = c.getContext('2d');
@@ -54,7 +56,6 @@ function MatrixRain() {
 }
 
 export default function ScanLive({ prog, url, liveSummary, onStop }) {
-  const H = 450;
   const [sec, setSec] = useState(0);
   useEffect(() => {
     const id = setInterval(() => setSec((x) => x + 1), 1000);
@@ -62,9 +63,8 @@ export default function ScanLive({ prog, url, liveSummary, onStop }) {
   }, []);
 
   const phase = prog.k === 'Crawling site' ? 0 : 1;
-  const overall = phase === 0 ? Math.round(prog.p * 0.35) : Math.round(35 + prog.p * 0.65);
+  const overall = Math.min(100, Math.max(0, phase === 0 ? Math.round(prog.p * 0.35) : Math.round(35 + prog.p * 0.65)));
   const time = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
-  const mask = 'radial-gradient(ellipse at center, #000 35%, transparent 75%)';
 
   const totalLive = liveSummary ? (
     (Number(liveSummary.High) || 0) +
@@ -73,26 +73,111 @@ export default function ScanLive({ prog, url, liveSummary, onStop }) {
     (Number(liveSummary.Informational) || 0)
   ) : 0;
 
+  // Circular SVG geometry
+  const size = 228;
+  const center = size / 2;
+  const radius = 84;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - overall / 100);
+  const rotationDeg = (overall / 100) * 360;
+
   return (
-    <section aria-live="polite" style={{ position: 'relative', minHeight: H, marginTop: 24, borderRadius: 16, overflow: 'hidden', border: '1px solid rgba(0,255,102,0.2)', background: 'var(--card)' }}>
-      <div style={{ position: 'absolute', inset: 0, WebkitMaskImage: mask, maskImage: mask, pointerEvents: 'none' }}>
+    <section className="panel scan-live-panel" aria-live="polite">
+      <div className="scan-live-matrix" aria-hidden="true">
         <MatrixRain />
       </div>
-      <div style={{ position: 'relative', zIndex: 1, minHeight: H, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: '32px 16px', textAlign: 'center', textShadow: '0 0 14px rgba(4,8,5,.95)' }}>
-        <div>
-          <div style={{ fontSize: 12, letterSpacing: 3, opacity: 0.75, fontFamily: '"JetBrains Mono", monospace', color: '#00ff66' }}>AUDITING LIVE TARGET</div>
-          <div style={{ fontSize: 20, fontWeight: 600, marginTop: 4, wordBreak: 'break-all' }}>{url}</div>
+
+      <div className="scan-live-content">
+        <div className="scan-live-header">
+          <span className="scan-live-badge">
+            <span className="scan-live-dot" />
+            <span>ACTIVE WEBSITE SCAN</span>
+          </span>
+          <div className="scan-live-url">{url}</div>
         </div>
 
-        <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1, color: '#00ff66', textShadow: '0 0 25px rgba(0,255,102,0.45)', fontFamily: '"JetBrains Mono", monospace' }}>{overall}%</div>
+        {/* Circular Scanning Animation */}
+        <div className="scan-circle-stage" role="progressbar" aria-valuenow={overall} aria-valuemin={0} aria-valuemax={100} aria-label="Website scan progress">
+          <div className="scan-pulse-ring" aria-hidden="true" />
+          <div className="scan-orbit-outer" aria-hidden="true" />
+          <div className="scan-orbit-sweep" aria-hidden="true" />
 
-        <div style={{ width: 'min(560px, 90%)', height: 6, borderRadius: 3, background: 'rgba(0,255,102,.15)' }}>
-          <div style={{ width: overall + '%', height: 6, borderRadius: 3, background: 'linear-gradient(90deg,#00ff66,#10b981)', boxShadow: '0 0 12px rgba(0,255,102,0.6)', transition: 'width .4s' }} />
+          <svg className="scan-progress-svg" viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
+            <defs>
+              <linearGradient id="scanRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#00ff66" />
+                <stop offset="100%" stopColor="#10b981" />
+              </linearGradient>
+            </defs>
+
+            {/* Subtle inner guide ring */}
+            <circle
+              cx={center}
+              cy={center}
+              r={radius - 14}
+              fill="none"
+              stroke="rgba(0, 255, 0, 0.14)"
+              strokeWidth="1"
+              strokeDasharray="3 5"
+            />
+
+            {/* Base progress track */}
+            <circle
+              cx={center}
+              cy={center}
+              r={radius}
+              fill="none"
+              stroke="rgba(0, 255, 0, 0.14)"
+              strokeWidth="7"
+            />
+
+            {/* Active progress arc */}
+            <circle
+              cx={center}
+              cy={center}
+              r={radius}
+              fill="none"
+              stroke="url(#scanRingGrad)"
+              strokeWidth="7"
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={dashOffset}
+              transform={`rotate(-90 ${center} ${center})`}
+              className="scan-progress-arc"
+            />
+
+            {/* Leading indicator dot synced smoothly along circumference */}
+            {overall > 0 && overall < 100 && (
+              <g
+                className="scan-progress-tip-wrap"
+                style={{ transform: `rotate(${rotationDeg}deg)`, transformOrigin: `${center}px ${center}px` }}
+              >
+                <circle
+                  cx={center}
+                  cy={center - radius}
+                  r="5"
+                  fill="#ffffff"
+                  stroke="#00ff66"
+                  strokeWidth="2.5"
+                  className="scan-progress-tip"
+                />
+              </g>
+            )}
+          </svg>
+
+          <div className="scan-circle-center">
+            <span className="scan-circle-phase">{phase === 0 ? 'CRAWLING' : 'SCANNING'}</span>
+            <span className="scan-circle-pct">{overall}%</span>
+            <span className="scan-circle-time">{time}</span>
+          </div>
         </div>
 
         {totalLive > 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 14px', borderRadius: 20, background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(0,255,102,0.3)', fontSize: 13, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <span style={{ color: '#00ff66', fontWeight: 600 }}>⚡ Discovered: {totalLive} issues</span>
+          <div className="scan-live-summary">
+            <span className="scan-summary-lead">
+              <ShieldAlert size={14} />
+              <span>Findings detected: {totalLive}</span>
+            </span>
             {liveSummary.High > 0 && <span style={{ color: '#ef4444' }}>High: {liveSummary.High}</span>}
             {liveSummary.Medium > 0 && <span style={{ color: '#f59e0b' }}>Medium: {liveSummary.Medium}</span>}
             {liveSummary.Low > 0 && <span style={{ color: '#10b981' }}>Low: {liveSummary.Low}</span>}
@@ -100,39 +185,35 @@ export default function ScanLive({ prog, url, liveSummary, onStop }) {
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 8 }}>
+        <div className="scan-stepper">
           {STEPS.map(([name], i) => {
             const done = i < phase;
             const active = i === phase;
-            const col = done || active ? '#00ff66' : 'rgba(128,128,128,.75)';
             return (
-              <div key={name} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                {i > 0 && <span style={{ width: 36, height: 2, background: done || active ? '#00ff66' : 'rgba(128,128,128,.4)' }} />}
-                <span style={{ width: 26, height: 26, borderRadius: '50%', border: '2px solid ' + col, display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700, color: active ? '#040805' : col, background: active ? col : 'transparent', boxShadow: active ? '0 0 10px rgba(0,255,102,0.5)' : 'none' }}>{done ? '✓' : i + 1}</span>
-                <span style={{ fontSize: 13, fontWeight: active ? 700 : 500, color: col }}>{name}</span>
+              <div key={name} className={`scan-step ${done ? 'is-done' : ''} ${active ? 'is-active' : ''}`}>
+                {i > 0 && <span className="scan-step-line" aria-hidden="true" />}
+                <span className="scan-step-node">
+                  {done ? <Check size={13} strokeWidth={2.8} /> : i + 1}
+                </span>
+                <span className="scan-step-label">{name}</span>
               </div>
             );
           })}
         </div>
 
-        <div style={{ fontSize: 14 }}>{STEPS[phase][1]}...</div>
-        <div style={{ fontSize: 12, opacity: 0.7, fontFamily: '"JetBrains Mono", monospace' }}>Elapsed {time} · Step progress {prog.p}%</div>
+        <div className="scan-live-meta">
+          <div className="scan-live-detail">{STEPS[phase][1]}...</div>
+          <div className="scan-live-submeta">Elapsed {time} · Current phase {prog.p}%</div>
+        </div>
 
         {onStop && (
           <button
             type="button"
-            className="btn"
+            className="btn scan-stop-btn"
             onClick={onStop}
-            style={{
-              marginTop: 6,
-              background: 'rgba(245, 158, 11, 0.1)',
-              borderColor: '#f59e0b',
-              color: '#f59e0b',
-              fontSize: 13,
-              padding: '8px 18px'
-            }}
           >
-            ⏹ Stop & Show Results Now
+            <Square size={13} />
+            <span>Stop Scan &amp; View Results</span>
           </button>
         )}
       </div>
