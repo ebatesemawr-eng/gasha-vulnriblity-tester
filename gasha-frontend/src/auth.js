@@ -56,7 +56,7 @@ export const db = app
   : null;
 
 const SYNTHETIC_DOMAIN = 'users.gasha.local';
-const VALID_SEX = new Set(['male', 'female', 'other', 'prefer_not_to_say']);
+const VALID_SEX = new Set(['male', 'female']);
 
 const make = {
   google: () => new GoogleAuthProvider(),

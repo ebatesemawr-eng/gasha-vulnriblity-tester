@@ -1,7 +1,7 @@
 import { startSpider, startActive, stopScan, getStatus, getResults } from './scanApi.js';
 import { loadScans, fetchUserScans, saveScan, deleteScan, stats, activity } from './scanStore.js';
 import { Donut, ActivityBars } from './ScanViz.jsx';
-import ScanStatus from './ScanLive.jsx';
+import ScanStatus, { MatrixRain } from './ScanLive.jsx';
 import ScanResults from './ScanResults.jsx';
 import AiAssistant from './AiAssistant.jsx';
 import NewsFeed from './NewsFeed.jsx';
@@ -283,7 +283,7 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
         </div>
       </form>
       {err && <div className="empty" role="alert"><b>Scan Notice</b>{err}</div>}
-      {prog && <ScanStatus prog={prog} url={url.trim()} liveSummary={liveSummary} onStop={handleStop} />}
+      {prog && <ScanStatus prog={prog} url={url.trim()} liveSummary={liveSummary} onStop={handleStop} showMatrix={false} />}
       {res && <ScanResults res={res} scan={selectedScan || hist[0]} onAskAi={handleAskAi} />}
       {!err && !prog && !res && <Empty a={note || 'sEmptyT'} b={note ? '' : 'sEmptyD'} />}
     </>
@@ -420,10 +420,27 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
             </div>
           ))}
         </aside>
-        <div className="dash">
-          <h2>{t(TITLE[page] || 'oTitle')}</h2>
-          <p className="lead">{t(SUB[page] || 'oSub')}</p>
-          {body}
+        <div className={`dash ${page === 'scan' ? 'dash-scan' : ''}`}>
+          {page === 'scan' ? (
+            <section className="scan-workspace">
+              {matrixMotion && (
+                <div className="scan-workspace-matrix" aria-hidden="true">
+                  <MatrixRain />
+                </div>
+              )}
+              <div className="scan-workspace-content">
+                <h2>{t(TITLE[page] || 'oTitle')}</h2>
+                <p className="lead">{t(SUB[page] || 'oSub')}</p>
+                {body}
+              </div>
+            </section>
+          ) : (
+            <>
+              <h2>{t(TITLE[page] || 'oTitle')}</h2>
+              <p className="lead">{t(SUB[page] || 'oSub')}</p>
+              {body}
+            </>
+          )}
         </div>
       </div>
       <AiAssistant

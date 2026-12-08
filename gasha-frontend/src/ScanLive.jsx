@@ -7,7 +7,7 @@ const STEPS = [
   ['Report', 'Compiling assessment results'],
 ];
 
-function MatrixRain() {
+export function MatrixRain() {
   const ref = useRef(null);
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -55,7 +55,7 @@ function MatrixRain() {
   return <canvas ref={ref} style={{ width: '100%', height: '100%', display: 'block' }} />;
 }
 
-export default function ScanLive({ prog, url, liveSummary, onStop }) {
+export default function ScanLive({ prog, url, liveSummary, onStop, showMatrix = true }) {
   const [sec, setSec] = useState(0);
   useEffect(() => {
     const id = setInterval(() => setSec((x) => x + 1), 1000);
@@ -83,9 +83,11 @@ export default function ScanLive({ prog, url, liveSummary, onStop }) {
 
   return (
     <section className="panel scan-live-panel" aria-live="polite">
-      <div className="scan-live-matrix" aria-hidden="true">
-        <MatrixRain />
-      </div>
+      {showMatrix && (
+        <div className="scan-live-matrix" aria-hidden="true">
+          <MatrixRain />
+        </div>
+      )}
 
       <div className="scan-live-content">
         <div className="scan-live-header">

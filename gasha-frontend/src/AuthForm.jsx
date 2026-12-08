@@ -389,8 +389,6 @@ export default function AuthForm({ t, gated, initialMode = 'signin' }) {
                     <option value="">{t('sexSelect')}</option>
                     <option value="male">{t('sexMale')}</option>
                     <option value="female">{t('sexFemale')}</option>
-                    <option value="other">{t('sexOther')}</option>
-                    <option value="prefer_not_to_say">{t('sexPreferNot')}</option>
                   </select>
                 </div>
               </div>

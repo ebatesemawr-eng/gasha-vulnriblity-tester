@@ -1439,6 +1439,64 @@ input[type=file]:hover {
   color: var(--text2);
 }
 
+.scan-workspace {
+  position: relative;
+  isolation: isolate;
+  min-height: min(680px, calc(100vh - 190px));
+  padding: clamp(18px, 2.4vw, 32px);
+  overflow: hidden;
+  border: 1px solid rgba(62, 169, 105, .24);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(5, 13, 9, .96), rgba(7, 14, 11, .88));
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .24);
+}
+
+.scan-workspace-matrix {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  opacity: .22;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+}
+
+.scan-workspace-content {
+  position: relative;
+  z-index: 1;
+}
+
+.scan-workspace-content > h2 {
+  margin: 0;
+  color: var(--text);
+  font-family: "JetBrains Mono", monospace;
+  font-size: clamp(1.8rem, 2.5vw, 2.4rem);
+}
+
+.scan-workspace-content > .lead {
+  margin: 6px 0 24px;
+  color: var(--text2);
+}
+
+.scan-workspace-content > form.panel {
+  background: rgba(5, 11, 8, .82);
+  border-color: rgba(104, 168, 128, .26);
+}
+
+:root[data-theme="light"] .scan-workspace {
+  background: linear-gradient(145deg, rgba(246, 252, 248, .96), rgba(235, 247, 239, .9));
+  border-color: rgba(5, 120, 70, .2);
+}
+
+:root[data-theme="light"] .scan-workspace-matrix {
+  opacity: .12;
+}
+
+:root[data-theme="light"] .scan-workspace-content > form.panel {
+  background: rgba(250, 255, 251, .9);
+}
+
 .metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
