@@ -286,7 +286,6 @@ export default function AiAssistant({
           aria-label={t('aiSupportBtn')}
           title={t('aiSupportBtn')}
         >
-          <span className="support-launcher-pulse" />
           <span className="support-launcher-bot">
             <img src="/ai-support-avatar.webp" alt="" width="36" height="36" />
           </span>

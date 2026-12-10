@@ -24,6 +24,8 @@ GASHA is an aid to security review, not a replacement for a qualified penetratio
 ## Requirements
 
 - Node.js 18 or newer and npm
+- Python 3.10 or newer, Semgrep CLI, FastAPI, and Uvicorn for local code scanning
+- Docker with the Compose plugin as an alternative way to run the Semgrep scanner
 - PHP and Composer only if using the PHP/ZAP backend
 - OWASP ZAP for the local PHP/ZAP scanning setup
 
@@ -50,7 +52,7 @@ Open the URL printed by Vite (normally `http://localhost:5173`). To create a pro
 npm run build
 ```
 
-The frontend's scan requests use the `/api` routes in the repository root. Running only the Vite development server does not start the PHP/ZAP service. For local PHP/ZAP scans, configure OWASP ZAP and the PHP backend separately; see `Backend/backend/` and `start.sh` for the current development setup.
+Running only the Vite development server does not start the scanner services. For the full local setup, run `./start.sh` from the repository root; it starts Semgrep, the frontend, and the PHP/ZAP services. The script starts Semgrep with Docker Compose when available, or uses the local Python environment as a fallback. For PHP/ZAP scans, configure OWASP ZAP and the PHP backend as described under `Backend/backend/`.
 
 ## Environment configuration
 
@@ -84,6 +86,39 @@ The repository includes Vercel configuration for serving the frontend and `/api`
 ├── start.sh                # Local development startup helper
 └── README.md
 ```
+
+# Source code scanning with Semgrep
+
+The Code Scanner dashboard page uses the Semgrep CLI in a small service. The `start.sh` helper starts it automatically. To start the scanner and frontend in separate terminals, use Docker Compose when the Compose plugin is installed:
+
+```sh
+docker compose up --build semgrep
+npm run dev
+```
+
+If Docker Compose is unavailable, install the Semgrep CLI and the Python dependencies, then run the scanner API directly:
+
+```sh
+python3 -m pip install -r semgrep-service/requirements.txt
+cd semgrep-service
+SEMGREP_SEND_METRICS=off python3 -m uvicorn app:app --host 127.0.0.1 --port 8010
+```
+
+In a second terminal, run `npm run dev` from the repository root. The Vite development server proxies `/api/semgrep` to `http://127.0.0.1:8010`.
+
+The local API health check is `http://127.0.0.1:8010/health`. If a scan returns an HTTP 502, check that this endpoint responds and inspect `/tmp/gasha-semgrep.log` when using the local Python fallback.
+
+Open the dashboard, choose **Code Scanner**, select a project folder or individual supported source files, and run the scan. The scanner applies Semgrep's `p/security-audit` ruleset and displays findings, severity totals, a severity pie chart, and a chart of the most common rules. Scans accept at most 100 files and 1 MB of source; files larger than 256 KB are skipped in the picker.
+
+To use a Semgrep AppSec token, set `SEMGREP_APP_TOKEN` as a secret on the scanner service. For local Docker Compose, export it in the shell before starting the service. The scanner passes it only to the Semgrep CLI and enables `--pro` when present. Never put the token in a `VITE_` variable or frontend code. If a token was pasted into chat or committed, revoke it and create a replacement before configuring the service.
+
+For deployments, run `semgrep-service` as a private service and set the server-side `SEMGREP_SERVICE_URL` to its host or `/api/semgrep` endpoint in the frontend's serverless environment. The `/api/semgrep` function proxies scan requests to that service. For a static frontend without the proxy, set `VITE_SEMGREP_API_URL` to the service host or endpoint and allow the frontend origin in `SEMGREP_CORS_ORIGINS`. Source files selected for scanning are uploaded to the service for the duration of the scan and deleted from its temporary workspace afterward.
+
+The scanner container listens on the platform-provided `PORT` when set (default `8010` for local Docker Compose). After deployment, confirm `https://YOUR-SCANNER-HOST/health` returns `{"ok":true,"scanner":"semgrep"}` before trying a scan.
+
+## Scan and support interface
+
+The website scan view shows live scan progress with a falling green matrix background. The Code Scanner uses the same matrix style while Semgrep is running. Matrix animation is limited to active scan views. The AI assistant opens from the floating **Chat with AI** button; on phones, it collapses to a compact chat launcher.
 
 ## License
 

@@ -1,14 +1,15 @@
 import { startSpider, startActive, stopScan, getStatus, getResults } from './scanApi.js';
 import { loadScans, fetchUserScans, saveScan, deleteScan, stats, activity } from './scanStore.js';
 import { Donut, ActivityBars } from './ScanViz.jsx';
-import ScanStatus, { MatrixRain } from './ScanLive.jsx';
+import ScanStatus from './ScanLive.jsx';
 import ScanResults from './ScanResults.jsx';
 import AiAssistant from './AiAssistant.jsx';
 import NewsFeed from './NewsFeed.jsx';
+import SemgrepScanner from './SemgrepScanner.jsx';
 import { downloadReport, downloadCsv } from './report.js';
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Home, Link2, Clock, ShieldAlert, Compass, FileText, Settings,
+  Home, Link2, Clock, ShieldAlert, Compass, FileText, Settings, Code2,
   Globe, AlertTriangle, CheckCircle2, Activity, Lock, Wrench,
   BookOpen, ArrowRight, ExternalLink, Bug, Shield, BarChart3,
   Newspaper, PanelLeftClose, PanelLeftOpen, Trash2
@@ -16,12 +17,12 @@ import {
 
 const GROUPS = [
   ['gMain', [['overview', Home, 'dOverview']]],
-  ['gScan', [['scan', Link2, 'dUrl'], ['history', Clock, 'dHist']]],
+  ['gScan', [['scan', Link2, 'dUrl'], ['code-scan', Code2, 'nCodeScan'], ['history', Clock, 'dHist']]],
   ['gInsights', [['vulns', ShieldAlert, 'dVuln'], ['reports', FileText, 'nReports'], ['news', Newspaper, 'dNews'], ['explore', Compass, 'dExplore']]],
   ['gSys', [['prefs', Settings, 'dSettings']]]
 ];
-const TITLE = { overview: 'oTitle', scan: 'dUrl', history: 'dHist', vulns: 'dVuln', explore: 'dExplore', news: 'dNews', reports: 'rTitle', prefs: 'dSettings' };
-const SUB = { overview: 'oSub', scan: 'sSub', history: 'hSub', vulns: 'vSub', explore: 'eSub', news: 'nwSub', reports: 'rSub', prefs: 'stSub' };
+const TITLE = { overview: 'oTitle', scan: 'dUrl', 'code-scan': 'nCodeScan', history: 'dHist', vulns: 'dVuln', explore: 'dExplore', news: 'nwSub', reports: 'rTitle', prefs: 'dSettings' };
+const SUB = { overview: 'oSub', scan: 'sSub', 'code-scan': 'codeScanSub', history: 'hSub', vulns: 'vSub', explore: 'eSub', news: 'nwSub', reports: 'rSub', prefs: 'stSub' };
 const LINKS = [
   ['x1', ShieldAlert, 'https://owasp.org/www-project-top-ten/'],
   ['x2', Lock, 'https://cheatsheetseries.owasp.org/'],
@@ -32,7 +33,7 @@ const TOP = ['SQL Injection', 'Cross-Site Scripting (XSS)', 'Security Misconfigu
 const SEV = ['#00ff66', '#10b981', '#059669', '#34d399'];
 const RC = { High: '#ef4444', Medium: '#f59e0b', Low: '#10b981', Informational: '#00ff66' };
 
-export default function Shell({ user, page, t, lang, setLang, theme, setTheme, matrixMotion, setMatrixMotion, soundOn, onToggleSound, scanMode, setScanMode }) {
+export default function Shell({ user, page, t, lang, setLang, theme, setTheme, scanMode, setScanMode }) {
   const uid = user?.uid || null;
   const [col, setCol] = useState(() => { try { return localStorage.getItem('gasha-side') === '1'; } catch (e) { return false; } });
   const toggle = () => { setCol(!col); try { localStorage.setItem('gasha-side', col ? '0' : '1'); } catch (e) {} };
@@ -283,7 +284,7 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
         </div>
       </form>
       {err && <div className="empty" role="alert"><b>Scan Notice</b>{err}</div>}
-      {prog && <ScanStatus prog={prog} url={url.trim()} liveSummary={liveSummary} onStop={handleStop} showMatrix={false} />}
+      {prog && <ScanStatus prog={prog} url={url.trim()} liveSummary={liveSummary} onStop={handleStop} showMatrix />}
       {res && <ScanResults res={res} scan={selectedScan || hist[0]} onAskAi={handleAskAi} />}
       {!err && !prog && !res && <Empty a={note || 'sEmptyT'} b={note ? '' : 'sEmptyD'} />}
     </>
@@ -327,6 +328,7 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
     </>
   );
   if (page === 'scan') body = scanForm;
+  if (page === 'code-scan') body = <SemgrepScanner />;
   if (page === 'history') body = <div className="panel">{scanRows(hist)}</div>;
   if (page === 'vulns') body = res ? <ScanResults res={res} scan={selectedScan || hist[0]} onAskAi={handleAskAi} /> : (hist.length > 0 ? <ScanResults res={{ summary: hist[0].summary, alerts: hist[0].alerts }} scan={hist[0]} onAskAi={handleAskAi} /> : <div className="panel"><Empty a="vEmptyT" b="vEmptyD" /></div>);
   if (page === 'reports') body = hist.length > 0 ? (
@@ -372,20 +374,10 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
       </section>
       <section className="panel settings-card">
         <div className="settings-card-head"><Activity size={18} /><div><h3>Workspace behavior</h3><p>Choose how GASHA looks and starts scans.</p></div></div>
-        <label htmlFor="mx">Background animation</label>
-        <select id="mx" value={matrixMotion ? 'on' : 'off'} onChange={(e) => setMatrixMotion && setMatrixMotion(e.target.value === 'on')}>
-          <option value="on">Enabled</option>
-          <option value="off">Disabled</option>
-        </select>
         <label htmlFor="default-scan-mode">Default scan mode</label>
         <select id="default-scan-mode" value={scanMode} onChange={(e) => setScanMode(e.target.value)}>
           <option value="quick">Quick security scan</option>
           <option value="full">Full vulnerability scan</option>
-        </select>
-        <label htmlFor="ui-sounds">Interface sounds</label>
-        <select id="ui-sounds" value={soundOn ? 'on' : 'off'} onChange={() => onToggleSound && onToggleSound()}>
-          <option value="on">Enabled</option>
-          <option value="off">Disabled</option>
         </select>
       </section>
     </div>
@@ -423,11 +415,6 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
         <div className={`dash ${page === 'scan' ? 'dash-scan' : ''}`}>
           {page === 'scan' ? (
             <section className="scan-workspace">
-              {matrixMotion && (
-                <div className="scan-workspace-matrix" aria-hidden="true">
-                  <MatrixRain />
-                </div>
-              )}
               <div className="scan-workspace-content">
                 <h2>{t(TITLE[page] || 'oTitle')}</h2>
                 <p className="lead">{t(SUB[page] || 'oSub')}</p>

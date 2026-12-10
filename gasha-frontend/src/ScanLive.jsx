@@ -10,13 +10,12 @@ const STEPS = [
 export function MatrixRain() {
   const ref = useRef(null);
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const c = ref.current;
     if (!c) return;
     const ctx = c.getContext('2d');
     const chars = 'GASHA0123456789アイウエオカキクケコサシスセソ<>/{}$#';
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let w = 0, h = 0, size = 16, drops = [], id = 0, last = 0;
+    let w = 0, h = 0, size = 16, drops = [], speeds = [], id = 0, last = 0;
 
     const fit = () => {
       w = c.offsetWidth;
@@ -25,7 +24,8 @@ export function MatrixRain() {
       c.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       size = w < 520 ? 12 : 16;
-      drops = Array.from({ length: Math.ceil(w / size) }, () => Math.random() * -30);
+      drops = Array.from({ length: Math.ceil(w / size) }, () => Math.random() * (h / size));
+      speeds = drops.map(() => 0.35 + Math.random() * 0.55);
     };
     fit();
 
@@ -39,11 +39,20 @@ export function MatrixRain() {
       ctx.globalCompositeOperation = 'source-over';
       ctx.font = size + 'px "JetBrains Mono", monospace';
       drops.forEach((y, i) => {
-        ctx.fillStyle = Math.random() > 0.96 ? '#d4ffdf' : '#00ff66';
-        ctx.shadowColor = 'rgba(0, 255, 102, 0.4)';
-        ctx.shadowBlur = 4;
-        ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * size, y * size);
-        drops[i] = y * size > h && Math.random() > 0.97 ? 0 : y + 1;
+        const x = i * size;
+        const trail = 5 + Math.floor((speeds[i] / 0.9) * 4);
+        for (let row = trail; row >= 0; row -= 1) {
+          const charY = (y - row) * size;
+          if (charY < 0 || charY > h) continue;
+          ctx.globalAlpha = row === 0 ? 0.95 : 0.58 * (1 - row / (trail + 1));
+          ctx.fillStyle = row === 0 ? '#caffd7' : '#00ff66';
+          ctx.shadowColor = 'rgba(0, 255, 102, 0.55)';
+          ctx.shadowBlur = row === 0 ? 7 : 3;
+          ctx.fillText(chars[Math.floor(Math.random() * chars.length)], x, charY);
+        }
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+        drops[i] = y > h / size + trail && Math.random() > 0.97 ? -Math.random() * 24 : y + speeds[i];
       });
     };
     id = requestAnimationFrame(draw);
@@ -93,7 +102,7 @@ export default function ScanLive({ prog, url, liveSummary, onStop, showMatrix = 
         <div className="scan-live-header">
           <span className="scan-live-badge">
             <span className="scan-live-dot" />
-            <span>ACTIVE WEBSITE SCAN</span>
+            <span>AUDITING LIVE TARGET</span>
           </span>
           <div className="scan-live-url">{url}</div>
         </div>
@@ -168,9 +177,9 @@ export default function ScanLive({ prog, url, liveSummary, onStop, showMatrix = 
           </svg>
 
           <div className="scan-circle-center">
-            <span className="scan-circle-phase">{phase === 0 ? 'CRAWLING' : 'SCANNING'}</span>
-            <span className="scan-circle-pct">{overall}%</span>
-            <span className="scan-circle-time">{time}</span>
+            <span className="scan-circle-phase">STEP {phase + 1}/3 · {phase === 0 ? 'CRAWL' : 'SCAN'}</span>
+            <span className="scan-circle-pct">{overall}<small>%</small></span>
+            <span className="scan-circle-mode"><i />{phase === 0 ? 'SPIDER CRAWL' : 'ACTIVE SCAN'}</span>
           </div>
         </div>
 

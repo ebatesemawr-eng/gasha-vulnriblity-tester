@@ -3,25 +3,24 @@ import { createRoot } from 'react-dom/client';
 import {
   Search, FileText, ShieldCheck, Sun, Moon, Menu, ArrowRight,
   Send, Shield, Zap, Cpu, CheckCircle2, Lock,
-  Globe, Radio, Volume2, VolumeX, Binary, X as CloseIcon, Loader2
+  Globe, Radio, X as CloseIcon, Loader2
 } from 'lucide-react';
 import { T } from './i18n.js';
 import { Facebook, Github, X, Instagram } from './icons.jsx';
 import Shell from './Dash.jsx';
-import Matrix from './Matrix.jsx';
 import FuturisticRadar from './FuturisticRadar.jsx';
 import CyberTicker from './CyberTicker.jsx';
 import VulnerabilityLab from './VulnerabilityLab.jsx';
-import { isSoundEnabled, toggleSound, playCyberBlip, playLaunchAuditSound } from './sound.js';
+import { playCyberBlip, playLaunchAuditSound } from './sound.js';
 import { EMAIL, SOCIALS, RESOURCES } from './config.js';
 import { watch, logOut } from './auth.js';
 import AuthForm from './AuthForm.jsx';
 import './style.css';
 
-const DASH = ['overview', 'scan', 'history', 'vulns', 'explore', 'news', 'reports', 'prefs'];
+const DASH = ['overview', 'scan', 'code-scan', 'history', 'vulns', 'explore', 'news', 'reports', 'prefs'];
 const AUTH_PAGES = ['login', 'signup', 'register'];
 const PAGES = ['home', 'about', ...AUTH_PAGES, ...DASH];
-const NAV = [['home', 'nHome'], ['scan', 'nScan'], ['reports', 'nReports'], ['about', 'nAbout']];
+const NAV = [['home', 'nHome'], ['scan', 'nScan'], ['code-scan', 'nCodeScan'], ['reports', 'nReports'], ['about', 'nAbout']];
 const store = (k, v) => {
   try {
     if (v === undefined) return localStorage.getItem(k);
@@ -54,9 +53,7 @@ function App() {
   const [menu, setMenu] = useState(false);
   const [user, setUser] = useState(undefined);
   const [quickUrl, setQuickUrl] = useState('');
-  const [soundOn, setSoundOn] = useState(isSoundEnabled);
   const [scanMode, setScanMode] = useState(() => store('gasha-default-scan-mode') === 'full' ? 'full' : 'quick');
-  const [matrixMotion, setMatrixMotion] = useState(() => store('gasha-matrix-motion') !== 'off');
   const [theme, setTheme] = useState(() => store('gasha-theme') === 'light' ? 'light' : 'dark');
   const [lang, setLang] = useState(() => store('gasha-lang') === 'am' ? 'am' : 'en');
   const t = (k) => T[lang]?.[k] || k;
@@ -109,8 +106,6 @@ function App() {
 
   return (
     <>
-      <Matrix theme={theme} enabled={matrixMotion} />
-
       {/* Header */}
       <header className="hud-header">
         <div className="hud-header-container">
@@ -194,30 +189,6 @@ function App() {
                 {theme === 'dark' ? <Moon size={15} /> : <Sun size={15} />}
               </button>
 
-              <button
-                className={`hud-icon-toggle ${soundOn ? 'sound-active' : ''}`}
-                type="button"
-                onClick={() => setSoundOn(toggleSound())}
-                aria-label="Toggle UI Sound Effects"
-                title={soundOn ? 'Audio Feedback: On (Click to mute)' : 'Audio Feedback: Off (Click to enable)'}
-              >
-                {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
-              </button>
-
-              <button
-                className={`hud-icon-toggle ${matrixMotion ? 'active-glow' : ''}`}
-                type="button"
-                onClick={() => {
-                  const next = !matrixMotion;
-                  setMatrixMotion(next);
-                  store('gasha-matrix-motion', next ? 'on' : 'off');
-                  playCyberBlip(1100, 0.04);
-                }}
-                aria-label="Toggle Background Matrix Animation"
-                title={matrixMotion ? 'Background Matrix: Enabled (Click to disable)' : 'Background Matrix: Disabled (Click to enable)'}
-              >
-                <Binary size={15} />
-              </button>
             </div>
 
             {user ? (() => {
@@ -399,13 +370,6 @@ function App() {
             setLang={setLang}
             theme={theme}
             setTheme={setTheme}
-            matrixMotion={matrixMotion}
-            setMatrixMotion={(val) => {
-              setMatrixMotion(val);
-              store('gasha-matrix-motion', val ? 'on' : 'off');
-            }}
-            soundOn={soundOn}
-            onToggleSound={() => setSoundOn(toggleSound())}
             scanMode={scanMode}
             setScanMode={changeScanMode}
           />
