@@ -93,6 +93,7 @@ function mapFirebaseError(err) {
     case 'auth/weak-password':
       return createAuthError('errWeakPass', 'Password should be at least 8 characters long.', code);
     case 'auth/user-not-found':
+      return createAuthError('errAccountNotFound', 'No account found with that email. Create an account to continue.', code);
     case 'auth/wrong-password':
     case 'auth/invalid-credential':
       return createAuthError('errInvalidCred', 'Invalid username/email or password.', code);

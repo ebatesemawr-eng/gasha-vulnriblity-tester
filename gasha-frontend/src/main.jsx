@@ -120,7 +120,7 @@ function App() {
           </div>
 
           <nav className={`hud-nav ${menu ? 'is-open' : ''}`}>
-            {NAV.map(([p, k]) => (
+            {user && NAV.map(([p, k]) => (
               <a
                 key={p}
                 href={'#' + p}
@@ -134,7 +134,7 @@ function App() {
                 <span>{t(k)}</span>
               </a>
             ))}
-            <a
+            {user && <a
               href="#news"
               className={`hud-nav-item ${page === 'news' ? 'active' : ''}`}
               onClick={() => {
@@ -144,7 +144,7 @@ function App() {
             >
               <span className="nav-pip" />
               <span>{t('dNews')}</span>
-            </a>
+            </a>}
             {user ? (
               <button className="hud-mob-auth" type="button" onClick={() => { logOut(); setMenu(false); }}>
                 {t('logout')}

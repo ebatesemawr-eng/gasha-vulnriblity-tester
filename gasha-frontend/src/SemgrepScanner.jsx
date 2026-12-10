@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, Code2, FileCode2, FolderOpen, Loader2, PieChart, ScanLine, ShieldCheck } from 'lucide-react';
+import { BarChart3, Code2, FileCode2, FolderOpen, GitBranch, Loader2, PieChart, ScanLine, ShieldCheck } from 'lucide-react';
 import { MatrixRain } from './ScanLive.jsx';
 
 const configuredApi = import.meta.env.VITE_SEMGREP_API_URL || '/api/semgrep';
@@ -31,7 +31,7 @@ function LanguageLogo({ path }) {
   return <img className="semgrep-language-logo" src={`https://cdn.jsdelivr.net/gh/devicons/devicon@2.16.0/icons/${icon}/${icon}-original.svg`} alt={`${name} logo`} title={name} onError={() => setFailed(true)} />;
 }
 
-function CodeScanProgress({ count }) {
+function CodeScanProgress({ count, source }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setSeconds((value) => value + 1), 1000);
@@ -44,7 +44,7 @@ function CodeScanProgress({ count }) {
     <div className="code-scan-progress-content">
       <div className="code-scan-target">
         <span className="code-scan-eyebrow"><i /> AUDITING SOURCE FILES</span>
-        <strong>{count} {count === 1 ? 'file' : 'files'} selected</strong>
+        <strong>{source || `${count} ${count === 1 ? 'file' : 'files'} selected`}</strong>
       </div>
       <div className="code-scan-spinner" role="progressbar" aria-label="Semgrep scan in progress">
         <div className="code-scan-spinner-core">
@@ -59,7 +59,7 @@ function CodeScanProgress({ count }) {
         </div>)}
       </div>
       <div className="code-scan-status">Applying Semgrep security audit rules…</div>
-      <div className="code-scan-progress-meta"><span>{count} {count === 1 ? 'file' : 'files'} queued</span><span>Elapsed {elapsed}</span></div>
+      <div className="code-scan-progress-meta"><span>{source ? 'Public repository' : `${count} ${count === 1 ? 'file' : 'files'} queued`}</span><span>Elapsed {elapsed}</span></div>
       <small>Keep this page open while the scan runs.</small>
     </div>
   </section>;
@@ -71,6 +71,8 @@ export default function SemgrepScanner() {
   const [files, setFiles] = useState([]);
   const [selected, setSelected] = useState({});
   const [busy, setBusy] = useState(false);
+  const [repositoryUrl, setRepositoryUrl] = useState('');
+  const [activeSource, setActiveSource] = useState('');
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
 
@@ -107,11 +109,13 @@ export default function SemgrepScanner() {
     setResult(null);
   }
 
-  async function scan() {
-    if (!chosen.length) return setError('Choose at least one source file to scan.');
+  async function scan(repoUrl = '') {
+    const targetRepo = repoUrl.trim();
+    if (!targetRepo && !chosen.length) return setError('Choose source files or enter a GitHub repository URL to scan.');
+    setActiveSource(targetRepo);
     setBusy(true); setError(''); setResult(null);
     try {
-      const payloadFiles = await Promise.all(chosen.map(async ({ key, file }) => ({ path: key, content: await file.text() })));
+      const payloadFiles = targetRepo ? [] : await Promise.all(chosen.map(async ({ key, file }) => ({ path: key, content: await file.text() })));
       const bytes = payloadFiles.reduce((sum, item) => sum + new Blob([item.content]).size, 0);
       if (bytes > MAX_BYTES) throw new Error('Selected source exceeds the 1 MB scan limit. Select fewer or smaller files.');
       const candidates = [API];
@@ -126,7 +130,7 @@ export default function SemgrepScanner() {
       for (const endpoint of candidates) {
         response = await fetch(endpoint, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ files: payloadFiles }),
+          body: JSON.stringify(targetRepo ? { repository_url: targetRepo } : { files: payloadFiles }),
         });
         const responseText = await response.text();
         try { data = JSON.parse(responseText); }
@@ -146,7 +150,13 @@ export default function SemgrepScanner() {
 
   return <div className="semgrep-page">
     <div className="panel semgrep-intro"><div className="semgrep-intro-icon"><Code2 size={22} /></div><div><h3>Semgrep source code analysis</h3><p>Choose a project folder or individual files. Selected source is sent to the configured Semgrep scanner service for analysis.</p></div></div>
-    {busy ? <CodeScanProgress count={chosen.length} /> : <div className="panel semgrep-picker">
+    {busy ? <CodeScanProgress count={chosen.length} source={activeSource} /> : <>
+    <form className="panel semgrep-github-source" onSubmit={(event) => { event.preventDefault(); scan(repositoryUrl); }}>
+      <div className="semgrep-github-heading"><GitBranch size={19} /><div><h3>Scan a GitHub repository</h3><p>Import a public repository’s default branch directly into the Code Scanner.</p></div></div>
+      <div className="semgrep-github-controls"><input type="url" value={repositoryUrl} onChange={(event) => setRepositoryUrl(event.target.value)} placeholder="https://github.com/owner/repository" aria-label="Public GitHub repository URL" required /><button type="submit" className="btn p" disabled={!repositoryUrl.trim()}><GitBranch size={15} /> Scan repository</button></div>
+      <small>Only public GitHub repositories are supported. Up to 100 supported source files and 1 MB are scanned.</small>
+    </form>
+    <div className="panel semgrep-picker">
       <div className="semgrep-picker-head"><div><h3><FolderOpen size={18} /> Select source files</h3><p>Up to {MAX_FILES} files and 1 MB of source per scan. Files larger than 256 KB are skipped.</p></div><div className="semgrep-actions">
         <button type="button" className="btn" onClick={() => folderRef.current?.click()}><FolderOpen size={15} /> Choose folder</button>
         <button type="button" className="btn" onClick={() => filesRef.current?.click()}><FileCode2 size={15} /> Choose files</button>
@@ -156,11 +166,11 @@ export default function SemgrepScanner() {
       {files.length > 0 && <><div className="semgrep-file-tools"><label><input type="checkbox" checked={chosen.length === files.length} onChange={(e) => setSelected(Object.fromEntries(files.map((f) => [f.key, e.target.checked])))} /> Select all ({chosen.length}/{files.length})</label><button className="semgrep-clear" type="button" onClick={() => { setFiles([]); setSelected({}); setResult(null); }}>Clear</button></div>
         <div className="semgrep-file-list">{files.map(({ key, file }) => <label className="semgrep-file" key={key}><input type="checkbox" checked={!!selected[key]} onChange={(e) => setSelected((old) => ({ ...old, [key]: e.target.checked }))} /><LanguageLogo path={key} /><span title={key}>{key}</span><small>{Math.ceil(file.size / 1024)} KB</small></label>)}</div></>}
       {files.length === 0 && <button type="button" className="semgrep-drop" onClick={() => folderRef.current?.click()}><FolderOpen size={28} /><b>Choose a folder or source files</b><span>Your files stay in your browser until you start the scan.</span></button>}
-      <div className="semgrep-scan-row"><span><ShieldCheck size={15} /> Scan only code you are authorized to assess.</span><button type="button" className="btn p" onClick={scan} disabled={busy || !chosen.length}>{busy ? <><Loader2 size={15} className="semgrep-spin" /> Scanning…</> : <><ScanLine size={15} /> Scan with Semgrep</>}</button></div>
-    </div>}
+      <div className="semgrep-scan-row"><span><ShieldCheck size={15} /> Scan only code you are authorized to assess.</span><button type="button" className="btn p" onClick={() => scan()} disabled={busy || !chosen.length}>{busy ? <><Loader2 size={15} className="semgrep-spin" /> Scanning…</> : <><ScanLine size={15} /> Scan with Semgrep</>}</button></div>
+    </div></>}
     {error && <div className="empty" role="alert"><b>Scanner notice</b>{error}</div>}
     {result && <>
-      <div className="semgrep-summary"><div className="panel semgrep-total"><span>Total findings</span><b>{total}</b><small>{result.errors?.length ? `${result.errors.length} scanner message(s)` : 'Semgrep scan complete'}</small></div>{Object.entries(severities).map(([level, count]) => <div className="panel semgrep-total" key={level}><span style={{ color: COLORS[level] }}>{readable(level)}</span><b>{count}</b><small>{level}</small></div>)}</div>
+      <div className="semgrep-summary"><div className="panel semgrep-total"><span>Total findings</span><b>{total}</b><small>{result.repository_files_truncated ? `Scanned ${result.files_scanned} of ${result.repository_files_available} supported repository files` : result.errors?.length ? `${result.errors.length} scanner message(s)` : 'Semgrep scan complete'}</small></div>{Object.entries(severities).map(([level, count]) => <div className="panel semgrep-total" key={level}><span style={{ color: COLORS[level] }}>{readable(level)}</span><b>{count}</b><small>{level}</small></div>)}</div>
       <div className="semgrep-chart-grid">
         <div className="panel"><h3><PieChart size={17} /> Findings by severity</h3><div className="semgrep-pie-wrap"><div className="semgrep-pie" style={{ background: gradient }}><div><b>{total}</b><small>findings</small></div></div><div className="semgrep-legend">{Object.entries(severities).map(([level, count]) => <span key={level}><i style={{ background: COLORS[level] }} />{readable(level)}<b>{count}</b></span>)}</div></div></div>
         <div className="panel"><h3><BarChart3 size={17} /> Most common rules</h3>{rules.length ? <div className="semgrep-bars">{rules.map(([name, count]) => <div className="semgrep-bar-row" key={name}><span title={name}>{name.split('.').pop()}</span><div><i style={{ width: `${count / rules[0][1] * 100}%` }} /></div><b>{count}</b></div>)}</div> : <p className="semgrep-no-findings">No matching findings for the selected files.</p>}</div>

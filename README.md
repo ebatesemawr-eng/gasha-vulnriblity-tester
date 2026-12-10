@@ -24,7 +24,7 @@ GASHA is an aid to security review, not a replacement for a qualified penetratio
 ## Requirements
 
 - Node.js 18 or newer and npm
-- Python 3.10 or newer, Semgrep CLI, FastAPI, and Uvicorn for local code scanning
+- Python 3.10 or newer, Git, Semgrep CLI, FastAPI, and Uvicorn for local code scanning
 - Docker with the Compose plugin as an alternative way to run the Semgrep scanner
 - PHP and Composer only if using the PHP/ZAP backend
 - OWASP ZAP for the local PHP/ZAP scanning setup
@@ -108,7 +108,7 @@ In a second terminal, run `npm run dev` from the repository root. The Vite devel
 
 The local API health check is `http://127.0.0.1:8010/health`. If a scan returns an HTTP 502, check that this endpoint responds and inspect `/tmp/gasha-semgrep.log` when using the local Python fallback.
 
-Open the dashboard, choose **Code Scanner**, select a project folder or individual supported source files, and run the scan. The scanner applies Semgrep's `p/security-audit` ruleset and displays findings, severity totals, a severity pie chart, and a chart of the most common rules. Scans accept at most 100 files and 1 MB of source; files larger than 256 KB are skipped in the picker.
+Open the dashboard, choose **Code Scanner**, then upload source files or enter a public GitHub repository URL. Repository scans use the default branch and support up to 100 source files and 1 MB of source; large repositories are limited to the first supported files that fit those caps. Private repositories and branch selection are not supported. The scanner applies Semgrep's `p/security-audit` ruleset and displays findings, severity totals, a severity pie chart, and a chart of the most common rules. Uploaded scans accept at most 100 files and 1 MB of source; files larger than 256 KB are skipped in the picker.
 
 To use a Semgrep AppSec token, set `SEMGREP_APP_TOKEN` as a secret on the scanner service. For local Docker Compose, export it in the shell before starting the service. The scanner passes it only to the Semgrep CLI and enables `--pro` when present. Never put the token in a `VITE_` variable or frontend code. If a token was pasted into chat or committed, revoke it and create a replacement before configuring the service.
 

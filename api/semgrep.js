@@ -37,7 +37,7 @@ export default async function handler(req, res) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(req.body || {}),
-        signal: AbortSignal.timeout(125_000),
+        signal: AbortSignal.timeout(180_000),
       });
       if (response.status !== 404) break;
     }

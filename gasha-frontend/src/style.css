@@ -66,13 +66,23 @@
 }
 
 .semgrep-page { display: grid; gap: 16px; }
+.semgrep-github-source { display: grid; gap: 12px; border-color: rgba(0,255,102,.22); }
+.semgrep-github-heading { display: flex; align-items: flex-start; gap: 10px; }
+.semgrep-github-heading > svg { flex: 0 0 auto; margin-top: 2px; color: var(--green); }
+.semgrep-github-heading h3 { margin: 0 0 4px; font-size: 1rem; }
+.semgrep-github-heading p { margin: 0; color: var(--text2); font-size: .82rem; line-height: 1.45; }
+.semgrep-github-controls { display: flex; gap: 9px; }
+.semgrep-github-controls input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 9px; outline: none; background: var(--bg2); color: var(--text); font: inherit; font-size: .86rem; }
+.semgrep-github-controls input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(0,255,102,.08); }
+.semgrep-github-controls button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; }
+.semgrep-github-source > small { color: var(--text2); font-size: .74rem; }
 .code-scan-progress { position: relative; min-height: 508px; display: grid; place-items: center; overflow: hidden; padding: 12px 20px 22px; border-color: rgba(0,255,102,.28); background: #080b09; text-align: center; }
 .code-scan-rain { position: absolute; inset: 0; opacity: .58; pointer-events: none; -webkit-mask-image: radial-gradient(ellipse at center, #000 34%, transparent 86%); mask-image: radial-gradient(ellipse at center, #000 34%, transparent 86%); }
 .code-scan-progress-content { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; text-shadow: 0 0 12px #050805; }
 .code-scan-target { display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .code-scan-eyebrow { display: inline-flex; align-items: center; gap: 8px; color: #00ff66; font: 700 .7rem "JetBrains Mono", monospace; letter-spacing: .18em; }
 .code-scan-eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: #00ff66; box-shadow: 0 0 10px #00ff66; animation: code-scan-blink 1s ease-in-out infinite alternate; }
-.code-scan-target strong { color: #f5f7f5; font-size: 1.15rem; }
+.code-scan-target strong { max-width: min(80vw, 720px); overflow-wrap: anywhere; color: #f5f7f5; font-size: 1.15rem; }
 .code-scan-spinner { position: relative; width: 228px; height: 228px; display: grid; place-items: center; border: 1px dashed rgba(0,255,102,.52); border-radius: 50%; }
 .code-scan-spinner::before { content: ""; position: absolute; inset: 14px; border: 2px solid transparent; border-top-color: #00ff66; border-right-color: rgba(0,255,102,.42); border-radius: 50%; animation: code-scan-spin 2.4s linear infinite; }
 .code-scan-spinner::after { content: ""; position: absolute; inset: 27px; border: 7px solid rgba(0,255,102,.14); border-radius: 50%; box-shadow: 0 0 18px rgba(0,255,102,.09), inset 0 0 20px rgba(0,255,102,.08); }
@@ -117,7 +127,7 @@
 .semgrep-pie-wrap { min-height: 190px; display: flex; align-items: center; justify-content: center; gap: 28px; }.semgrep-pie { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; }.semgrep-pie > div { width: 94px; height: 94px; border-radius: 50%; background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; }.semgrep-pie b { font-size: 25px; }.semgrep-pie small { opacity: .65; }.semgrep-legend { display: grid; gap: 12px; font-size: 13px; }.semgrep-legend span { display: grid; grid-template-columns: 10px auto auto; gap: 8px; align-items: center; }.semgrep-legend i { width: 9px; height: 9px; border-radius: 50%; }.semgrep-legend b { margin-left: 12px; }
 .semgrep-bars { display: grid; gap: 13px; margin-top: 18px; }.semgrep-bar-row { display: grid; grid-template-columns: minmax(0, 150px) 1fr 25px; gap: 10px; align-items: center; font-size: 12px; }.semgrep-bar-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.semgrep-bar-row > div { height: 9px; border-radius: 99px; background: var(--grad-subtle); overflow: hidden; }.semgrep-bar-row i { display: block; height: 100%; border-radius: inherit; background: var(--green); }.semgrep-no-findings { opacity: .7; }
 .semgrep-result-list { display: grid; gap: 10px; }.semgrep-result { padding: 12px; border: 1px solid var(--line); border-radius: 9px; }.semgrep-result-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }.semgrep-result-top b { overflow-wrap: anywhere; }.semgrep-result p { margin: 9px 0; line-height: 1.5; }.semgrep-result small { opacity: .62; }.semgrep-result pre { max-height: 180px; overflow: auto; padding: 10px; border-radius: 6px; background: var(--bg2); font-size: 12px; white-space: pre-wrap; }
-@media (max-width: 700px) { .semgrep-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }.semgrep-chart-grid { grid-template-columns: 1fr; }.semgrep-picker-head, .semgrep-scan-row { align-items: stretch; flex-direction: column; }.semgrep-actions .btn, .semgrep-scan-row .btn { justify-content: center; }.semgrep-pie-wrap { gap: 18px; }.semgrep-pie { width: 125px; height: 125px; }.semgrep-pie > div { width: 78px; height: 78px; } }
+@media (max-width: 700px) { .semgrep-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }.semgrep-chart-grid { grid-template-columns: 1fr; }.semgrep-picker-head, .semgrep-scan-row { align-items: stretch; flex-direction: column; }.semgrep-actions .btn, .semgrep-scan-row .btn { justify-content: center; }.semgrep-github-controls { flex-direction: column; }.semgrep-pie-wrap { gap: 18px; }.semgrep-pie { width: 125px; height: 125px; }.semgrep-pie > div { width: 78px; height: 78px; } }
 
 html {
   scroll-behavior: smooth;

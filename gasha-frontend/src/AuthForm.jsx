@@ -112,6 +112,17 @@ export default function AuthForm({ t, gated, initialMode = 'signin' }) {
     try {
       await loginWithCredentials({ identifier, password: loginPass });
     } catch (err) {
+      if (err?.code === 'errUsernameNotFound' || err?.code === 'errAccountNotFound') {
+        const rawIdentifier = identifier.trim();
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawIdentifier)) {
+          setEmail(rawIdentifier);
+        } else {
+          setUsername(rawIdentifier);
+        }
+        switchMode('signup');
+        setFeedback({ type: 'error', text: t('accountNotFoundPrompt') });
+        return;
+      }
       setFeedback({ type: 'error', text: resolveErrorText(err) });
     } finally {
       setBusy(false);
@@ -224,6 +235,10 @@ export default function AuthForm({ t, gated, initialMode = 'signin' }) {
       </div>
 
       <div className="auth-r">
+        <a href="#home" className="auth-back-link auth-home-link">
+          <ArrowLeft size={15} />
+          <span>Back to home</span>
+        </a>
         {mode !== 'reset' ? (
           <div className="auth-tabs" role="tablist" aria-label="Authentication Mode">
             <button
