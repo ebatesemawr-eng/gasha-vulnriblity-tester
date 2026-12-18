@@ -1,35 +1,46 @@
-# GASHA Vulnerability Scanner
+<div align="center">
+  <img src="gasha-frontend/public/logo.webp" alt="GASHA logo" width="112" height="112" />
+  <h1>GASHA</h1>
+  <p><strong>Web Security Assessment &amp; Vulnerability Monitoring</strong></p>
+  <p>Scan authorized web applications, review actionable findings, and track security activity.</p>
+</div>
 
-GASHA is a web application for running web security checks and reviewing findings. It includes a React interface, scan API handlers for Vercel, and a PHP integration for running scans through OWASP ZAP.
+---
 
-> **Use only on systems you own or have explicit permission to assess.** Scanning third-party systems without authorization may be illegal and can disrupt service.
+GASHA is a web security assessment platform built with React, Vite, Node.js serverless functions, and Firebase. It provides a workspace for running scans, reviewing findings, exporting reports, and monitoring account activity.
 
-## What it does
+> **Authorized use only:** Scan systems you own or have explicit permission to assess. Unauthorized security testing may be illegal and can disrupt services.
 
-- Checks web responses for common security issues, including missing or weak security headers and exposed server information.
-- Runs scans through the hosted API flow and displays scan status and findings.
-- Presents findings with severity, evidence, and remediation guidance.
-- Saves scan history in the browser and provides report export tools.
-- Includes a vulnerability learning lab, security news view, and optional Firebase sign-in and AI support.
+## Features
 
-GASHA is an aid to security review, not a replacement for a qualified penetration test. Findings can be incomplete or produce false positives; verify them independently.
+- Run quick security checks or full vulnerability scans against an authorized target.
+- Review scan status, severity summaries, evidence, affected URLs, and remediation guidance.
+- Save signed-in users’ scan history to Firestore and review account activity in the administrator dashboard.
+- Export scan reports as HTML or PDF.
+- Use the vulnerability learning lab, security news feed, and optional AI security assistant.
+- Switch between light and dark appearance, and English and Amharic.
+
+GASHA supports security review; it is not a substitute for a qualified penetration test. Findings may be incomplete or produce false positives, so verify them independently.
 
 ## Technology
 
-- React and Vite frontend (`gasha-frontend/`)
-- Node.js serverless API routes (`api/`)
-- Optional PHP API and OWASP ZAP integration (`Backend/backend/`)
-- Firebase Authentication and Firebase AI Logic (optional)
+| Area | Technology |
+| --- | --- |
+| Frontend | React, Vite, JavaScript, CSS |
+| API | Node.js serverless functions for Vercel |
+| Identity and data | Firebase Authentication and Cloud Firestore |
+| AI assistance | Firebase AI Logic (optional) |
+| Optional scanning backend | PHP and OWASP ZAP integration in `Backend/backend/` |
 
 ## Requirements
 
-- Node.js 18 or newer and npm
-- PHP and Composer only if using the PHP/ZAP backend
-- OWASP ZAP for the local PHP/ZAP scanning setup
+- Node.js 20.19+ or 22.12+, with npm
+- Vercel CLI for local Vercel functions
+- PHP, Composer, and OWASP ZAP only if you use the optional PHP/ZAP backend
 
-## Run the app locally
+## Run locally
 
-From the repository root:
+From the repository root, install dependencies and create local environment files:
 
 ```bash
 npm install
@@ -38,27 +49,29 @@ cp .env.example .env
 cp gasha-frontend/.env.example gasha-frontend/.env
 ```
 
-Fill in the Firebase values in `gasha-frontend/.env` if you want Firebase sign-in or AI support. You can leave them empty when you do not need those features. Restart Vite after changing environment values.
+Add the Firebase client settings to `gasha-frontend/.env` if you want sign-in or AI features. Add server-only Firebase Admin credentials to the repository-root `.env` if you need local admin data or Firestore scan-history sync. Restart the development server after changing environment values.
 
-Start the development server from the repository root:
+Start the frontend:
 
 ```bash
 npm run dev
 ```
 
-Open the URL printed by Vite (normally `http://localhost:5173`). The Vite development server also routes `/api/admin` to the existing admin handler. To load real admin data, provide valid Firebase Admin credentials in the root `.env` as described below. The other Vercel API routes still require `vercel dev` to run locally.
+Open the URL printed by Vite, normally `http://localhost:5173`. The root Vite setup serves the local `/api/admin` and `/api/scan/history` handlers. For the remaining Vercel API functions, run `vercel dev` from the repository root with the Vercel CLI installed.
 
-To create a production build:
+Create a production frontend build with:
 
 ```bash
 npm run build
 ```
 
-The frontend's scan requests use the `/api` routes in the repository root. Running Vite alone does not start those routes or the PHP/ZAP service. For local API functions, run `vercel dev` with the Vercel CLI installed. For local PHP/ZAP scans, configure OWASP ZAP and the PHP backend separately; see `Backend/backend/` and `start.sh` for the current development setup.
+Vite does not start the optional PHP/ZAP backend. Configure and run that service separately if you use it.
 
-## Environment configuration
+## Firebase configuration
 
-The frontend reads Firebase settings from `gasha-frontend/.env`:
+### Frontend settings
+
+Set these values in `gasha-frontend/.env`:
 
 ```dotenv
 VITE_FIREBASE_API_KEY=
@@ -69,32 +82,55 @@ VITE_FIREBASE_APPCHECK_SITE_KEY=
 VITE_FIREBASE_AI_MODEL=
 ```
 
-Vite embeds `VITE_` values in the browser bundle, so do not put private server credentials or secrets in these variables. Restrict Firebase API keys in Firebase/Google Cloud settings. Keep local `.env` files out of commits; commit the placeholder `.env.example` instead.
+Vite includes `VITE_` values in the browser bundle. Do not place service-account credentials, private keys, or other server secrets in frontend variables. Restrict Firebase API keys in Firebase/Google Cloud settings.
 
-The admin API also needs Firebase Admin credentials, which must stay on the server. For local Vite development, set `FIREBASE_SERVICE_ACCOUNT_JSON_FILE` in the repository-root `.env` to the path of a valid service-account JSON file, or set `FIREBASE_SERVICE_ACCOUNT_JSON` to the service-account JSON value. The file referenced by the current local environment must exist. For Vercel, add `FIREBASE_SERVICE_ACCOUNT_JSON` as a server environment variable in the project settings; do not use a `VITE_` prefix. Redeploy after changing Vercel environment variables.
+### Server credentials and administrator access
 
-The allowlisted email only controls whether the admin page is shown. The signed-in Firebase user must also have the `admin: true` custom claim for API access. After ensuring the user exists in Firebase Authentication, grant the claim with `FIREBASE_SERVICE_ACCOUNT_FILE=/absolute/path/to/service-account.json node scripts/set-admin-claim.js` from the repository root. The script only grants claims to its approved email list.
+The admin and scan-history APIs use Firebase Admin credentials. For local development, configure one of these options in the repository-root `.env`:
 
-Completed scans are saved to `users/{uid}/scans` through the authenticated `/api/scan/history` function, so the admin dashboard can count scans from every account. Existing browser-only scan history is uploaded when that same account next opens the app; history stored only in a different device's browser cannot be read by the admin page until that account opens the app there.
+```dotenv
+FIREBASE_SERVICE_ACCOUNT_JSON_FILE=/absolute/path/to/service-account.json
+```
 
-## Deploy
+Alternatively, provide the service-account JSON in `FIREBASE_SERVICE_ACCOUNT_JSON`. Keep the service-account file and value private. For Vercel, configure `FIREBASE_SERVICE_ACCOUNT_JSON` as a server environment variable; do not prefix it with `VITE_`.
 
-The repository includes Vercel configuration for serving the frontend and `/api` serverless functions. The selected Vercel Root Directory must include the `/api/admin` function: the repository root has `api/admin.js`, and a project rooted at `gasha-frontend` has `gasha-frontend/api/admin.js`. Set `FIREBASE_SERVICE_ACCOUNT_JSON` in that Vercel project's server environment before deploying. The PHP/ZAP service is a separate backend and is not started by the Vercel frontend deployment; configure a reachable backend if you intend to use that scan path.
+Administrator access requires both an allowlisted sign-in email and the Firebase custom claim `admin: true`. After creating the Firebase user, grant and verify the claim with:
+
+```bash
+FIREBASE_SERVICE_ACCOUNT_FILE=/absolute/path/to/service-account.json node scripts/set-admin-claim.js
+```
+
+The script only grants claims to its approved administrator list. Publish `firestore.rules` to the Firebase project to enforce the matching user and administrator access rules.
+
+### Scan history
+
+Signed-in scan history is stored under `users/{uid}/scans`. Existing history saved only in a browser is synced when that same account next opens the app in that browser. History on another device cannot be read by the administrator dashboard until that account opens the app there and syncs it.
+
+## Deploy to Vercel
+
+The repository-root Vercel configuration builds `gasha-frontend/` and serves the serverless functions from the root `api/` directory. Use the repository root as the Vercel Root Directory, configure the required frontend Firebase variables and server-only `FIREBASE_SERVICE_ACCOUNT_JSON`, then deploy.
+
+If you set the Vercel Root Directory to `gasha-frontend/`, use the matching API handlers in `gasha-frontend/api/` and configure that project’s environment variables there. Redeploy after changing Vercel environment variables.
+
+The PHP/ZAP service is separate from Vercel. Configure a reachable backend if you use that integration.
 
 ## Repository layout
 
 ```text
 .
-├── api/                    # Serverless scan, news, and breach API handlers
-├── Backend/backend/        # PHP API and OWASP ZAP service
-├── gasha-frontend/         # React/Vite application
-│   ├── public/             # Images and other static assets
-│   └── src/                # UI, authentication, scan client, and reports
-├── package.json            # Root convenience scripts
-├── start.sh                # Local development startup helper
+├── api/                    # Vercel API handlers
+├── Backend/backend/        # Optional PHP and OWASP ZAP integration
+├── docs/                   # Project guides and PDFs
+├── gasha-frontend/
+│   ├── public/             # GASHA logo and static assets
+│   └── src/                # React UI, auth, scanning, and reports
+├── scripts/                # Firebase administrator setup utilities
+├── firestore.rules         # Firestore access rules
+├── package.json            # Root development and build scripts
+├── vercel.json             # Vercel build and routing configuration
 └── README.md
 ```
 
 ## License
 
-No license file is currently included. Add a `LICENSE` file before describing this project as open source under a specific license.
+This repository does not currently include a `LICENSE` file. Add one before distributing the project under a specific open-source license.
