@@ -6,7 +6,7 @@ const BASE_ITEMS = [
   { icon: ShieldAlert, tag: 'DAST ENGINE', text: 'Automated web crawling and vulnerability inspection ready' },
   { icon: Lock, tag: 'SECURITY HEADERS', text: 'Verification for CSP, HSTS, X-Frame-Options, and Referrer-Policy' },
   { icon: Globe, tag: 'TRANSPORT AUDIT', text: 'HTTPS enforcement and session cookie flag analysis' },
-  { icon: Activity, tag: 'OWASP TOP 10', text: 'Assessment coverage for SQLi, XSS, CSRF, and misconfigurations' },
+  { icon: Activity, tag: 'WEB SECURITY', text: 'Assessment coverage for SQLi, XSS, CSRF, and misconfigurations' },
   { icon: Zap, tag: 'QUICK SCAN', text: 'Rapid passive endpoint posture checks in under 30 seconds' },
   { icon: Radio, tag: 'EXPORTABLE REPORTS', text: 'Structured HTML and CSV security assessment exports' },
 ];

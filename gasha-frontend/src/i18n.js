@@ -48,7 +48,9 @@ const T = {
     hide: "Hide",
     lSign: "Sign In",
     foot: "© GASHA Security Platform",
-    themeL: "Toggle light or dark appearance"
+    themeL: "Toggle light or dark appearance",
+    themeSwitchToLight: "Switch to light mode",
+    themeSwitchToDark: "Switch to dark mode"
   },
   am: {
     brand: "ጋሻ",
@@ -99,7 +101,9 @@ const T = {
     hide: "ደብቅ",
     lSign: "ግባ",
     foot: "© ጋሻ የደህንነት መድረክ",
-    themeL: "የቀን ወይም የሌሊት ገጽታ ቀይር"
+    themeL: "የቀን ወይም የሌሊት ገጽታ ቀይር",
+    themeSwitchToLight: "ወደ ብርሃን ገጽታ ቀይር",
+    themeSwitchToDark: "ወደ ጨለማ ገጽታ ቀይር"
   }
 };
 
@@ -398,7 +402,7 @@ Object.assign(T.en, {
   errResetUnavailable: "Password reset emails require Firebase Authentication.",
   signUpNav: "Create Account",
   dAi: "AI Assistant",
-  aiSupportBtn: "Security support",
+  aiSupportBtn: "Message",
   aiTitle: "GASHA Security Support",
   aiSub: "Powered by Firebase AI Logic SDK (Gemini) — ask about scan findings, OWASP risks, or remediation code.",
   aiWelcomeT: "Ask GASHA AI anything about web security",
@@ -476,7 +480,7 @@ Object.assign(T.am, {
   errResetUnavailable: "የይለፍ ቃል ማደሻ ኢሜይል Firebase Authentication ያስፈልገዋል።",
   signUpNav: "መለያ ፍጠር",
   dAi: "AI ረዳት",
-  aiSupportBtn: "የደህንነት ድጋፍ",
+  aiSupportBtn: "መልዕክት",
   aiTitle: "የጋሻ የደህንነት ድጋፍ",
   aiSub: "በFirebase AI Logic SDK (Gemini) የተደገፈ — ስለ ቅኝት ግኝቶች፣ OWASP ስጋቶች እና የማስተካከያ ኮድ ይጠይቁ።",
   aiWelcomeT: "ስለ ድር ደህንነት ማንኛውንም ነገር ጋሻ AIን ይጠይቁ",

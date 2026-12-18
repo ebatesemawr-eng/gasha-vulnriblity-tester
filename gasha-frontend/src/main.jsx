@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import {
   Search, FileText, ShieldCheck, Sun, Moon, Menu, ArrowRight,
   Send, Shield, Zap, Cpu, CheckCircle2, Lock,
-  Globe, Radio, Volume2, VolumeX, Binary, X as CloseIcon, Loader2
+  Globe, Radio, X as CloseIcon, Loader2
 } from 'lucide-react';
 import { T } from './i18n.js';
 import { Facebook, Github, X, Instagram } from './icons.jsx';
@@ -16,6 +16,8 @@ import { isSoundEnabled, toggleSound, playCyberBlip, playLaunchAuditSound } from
 import { EMAIL, SOCIALS, RESOURCES } from './config.js';
 import { watch, logOut } from './auth.js';
 import AuthForm from './AuthForm.jsx';
+import AdminDashboard from './AdminDashboard.jsx';
+import { isAdminEmail } from './adminApi.js';
 import './style.css';
 
 const DASH = ['overview', 'scan', 'history', 'vulns', 'explore', 'news', 'reports', 'prefs'];
@@ -29,15 +31,23 @@ const store = (k, v) => {
   } catch (e) {}
   return null;
 };
+const getInitialTheme = () => {
+  const appliedTheme = document.documentElement.dataset.theme;
+  if (appliedTheme === 'light' || appliedTheme === 'dark') return appliedTheme;
+  const savedTheme = store('gasha-theme');
+  if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+};
 const current = () => {
   const h = location.hash.slice(1);
+  if (h === 'admin' || location.pathname === '/admin') return 'admin';
   return PAGES.includes(h) ? h : 'home';
 };
 const CARDS = [
   [Search, 'c1', 'DAST', 'Web Surface Scanning', 'Automated endpoint discovery and testing for SQLi, XSS, CSRF, and misconfigurations.'],
   [Lock, 'c2', 'POSTURE', 'HTTP & TLS Verification', 'Evaluation of CSP, HSTS, X-Frame-Options, Referrer-Policy, and cookie flags.'],
   [FileText, 'c3', 'REPORTS', 'Structured Audit Exports', 'Severity distributions, affected URLs, and exportable HTML and CSV reports.'],
-  [ShieldCheck, 'c4', 'OWASP', 'Actionable Guidance', 'Practical remediation recommendations aligned with OWASP Top 10 standards.']
+  [ShieldCheck, 'c4', 'WEB SECURITY', 'Actionable Guidance', 'Practical remediation recommendations for common web security risks.']
 ];
 const ICON = { Facebook, GitHub: Github, X, Instagram, Telegram: Send };
 
@@ -57,7 +67,7 @@ function App() {
   const [soundOn, setSoundOn] = useState(isSoundEnabled);
   const [scanMode, setScanMode] = useState(() => store('gasha-default-scan-mode') === 'full' ? 'full' : 'quick');
   const [matrixMotion, setMatrixMotion] = useState(() => store('gasha-matrix-motion') !== 'off');
-  const [theme, setTheme] = useState(() => store('gasha-theme') === 'light' ? 'light' : 'dark');
+  const [theme, setTheme] = useState(getInitialTheme);
   const [lang, setLang] = useState(() => store('gasha-lang') === 'am' ? 'am' : 'en');
   const t = (k) => T[lang]?.[k] || k;
 
@@ -103,9 +113,12 @@ function App() {
   }
 
   const protectedPage = DASH.includes(page);
-  const gated = protectedPage && !user;
+  const gated = (protectedPage || page === 'admin') && !user;
   const isAuthPage = AUTH_PAGES.includes(page);
   const view = gated ? 'login' : page;
+
+  if (view === 'admin' && user && isAdminEmail(user)) return <div className="admin-app-shell"><AdminDashboard theme={theme} onThemeChange={setTheme} /></div>;
+  if (view === 'admin' && user) return <div className="admin-app-shell"><section className="panel admin-denied"><Lock size={28} /><h2>Administrator access required</h2><p>This account is not authorized for the GASHA administrator console.</p></section></div>;
 
   return (
     <>
@@ -188,36 +201,13 @@ function App() {
                   setTheme(theme === 'dark' ? 'light' : 'dark');
                   playCyberBlip(1300, 0.04);
                 }}
-                aria-label={t('themeL')}
-                title={t('themeL')}
+                aria-label={theme === 'dark' ? t('themeSwitchToLight') : t('themeSwitchToDark')}
+                title={theme === 'dark' ? t('themeSwitchToLight') : t('themeSwitchToDark')}
+                aria-pressed={theme === 'dark'}
               >
-                {theme === 'dark' ? <Moon size={15} /> : <Sun size={15} />}
+                {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
               </button>
 
-              <button
-                className={`hud-icon-toggle ${soundOn ? 'sound-active' : ''}`}
-                type="button"
-                onClick={() => setSoundOn(toggleSound())}
-                aria-label="Toggle UI Sound Effects"
-                title={soundOn ? 'Audio Feedback: On (Click to mute)' : 'Audio Feedback: Off (Click to enable)'}
-              >
-                {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
-              </button>
-
-              <button
-                className={`hud-icon-toggle ${matrixMotion ? 'active-glow' : ''}`}
-                type="button"
-                onClick={() => {
-                  const next = !matrixMotion;
-                  setMatrixMotion(next);
-                  store('gasha-matrix-motion', next ? 'on' : 'off');
-                  playCyberBlip(1100, 0.04);
-                }}
-                aria-label="Toggle Background Matrix Animation"
-                title={matrixMotion ? 'Background Matrix: Enabled (Click to disable)' : 'Background Matrix: Disabled (Click to enable)'}
-              >
-                <Binary size={15} />
-              </button>
             </div>
 
             {user ? (() => {
@@ -332,7 +322,7 @@ function App() {
                 {/* Key Capabilities */}
                 <div className="hero-trust-row">
                   <span className="trust-item"><CheckCircle2 size={14} /> Agentless Web Scanning</span>
-                  <span className="trust-item"><CheckCircle2 size={14} /> OWASP Top 10 Coverage</span>
+                  <span className="trust-item"><CheckCircle2 size={14} /> Web Security Coverage</span>
                   <span className="trust-item"><CheckCircle2 size={14} /> Exportable Audit Reports</span>
                 </div>
               </div>
@@ -346,7 +336,7 @@ function App() {
             {/* Platform Summary Ribbon */}
             <div className="telemetry-ribbon">
               <div className="telemetry-col">
-                <div className="telemetry-val">OWASP</div>
+                <div className="telemetry-val">GASHA</div>
                 <div className="telemetry-label">Top 10 Web Risk Coverage</div>
               </div>
               <div className="telemetry-col">

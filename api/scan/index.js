@@ -1,5 +1,7 @@
 // Vercel Serverless Function: POST /api/scan
 import { normalizeUrl, isValidUrl, encodeSession, auditTarget } from '../_scannerEngine.js';
+import { inspectScanRequest, abuseResponse } from '../_abuseGuard.js';
+import { writeSecurityEvent } from '../_adminAuth.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -29,6 +31,8 @@ export default async function handler(req, res) {
   }
 
   const normUrl = normalizeUrl(url);
+  if (abuseResponse(res, inspectScanRequest(req, normUrl, 'spider'))) return;
+  await writeSecurityEvent({ type: 'scan_started', severity: 'low', actorUid: req.user?.uid || null, action: 'spider', targetHost: new URL(normUrl).hostname });
 
   // Pre-trigger background audit to warm cache
   auditTarget(normUrl).catch(() => {});

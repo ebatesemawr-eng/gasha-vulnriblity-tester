@@ -33,23 +33,25 @@ const cfg = {
 export const configured = Boolean(cfg.apiKey && cfg.authDomain && cfg.projectId && cfg.appId);
 export const app = configured ? initializeApp(cfg) : null;
 const appCheckSiteKey = e.VITE_FIREBASE_APPCHECK_SITE_KEY;
+let initializedAppCheck = null;
 if (app && e.DEV && typeof self !== 'undefined') {
   // Local development uses Firebase's debug token instead of browser
   // attestation. Register the token printed in the browser console under
   // Firebase Console → App Check → Apps → Manage debug tokens.
   self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
-  initializeAppCheck(app, {
+  initializedAppCheck = initializeAppCheck(app, {
     // Debug mode intercepts token generation; this placeholder is never used
     // for attestation. A real site key is still required in production.
     provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey || 'local-development'),
     isTokenAutoRefreshEnabled: true,
   });
 } else if (app && appCheckSiteKey) {
-  initializeAppCheck(app, {
+  initializedAppCheck = initializeAppCheck(app, {
     provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey),
     isTokenAutoRefreshEnabled: true,
   });
 }
+export const appCheck = initializedAppCheck;
 export const auth = app ? getAuth(app) : null;
 export const db = app
   ? initializeFirestore(app, { experimentalAutoDetectLongPolling: true })

@@ -219,7 +219,7 @@ export default function AuthForm({ t, gated, initialMode = 'signin' }) {
           ))}
         </ul>
         <div className="auth-left-foot">
-          <span>OWASP TOP 10 // WEB SECURITY WORKSPACE</span>
+          <span>WEB SECURITY // ANALYSIS WORKSPACE</span>
         </div>
       </div>
 

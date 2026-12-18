@@ -1,15 +1,4 @@
-import {
-  collection,
-  doc,
-  getDocs,
-  setDoc,
-  deleteDoc,
-  query,
-  orderBy,
-  limit,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { db } from './auth.js';
+import { auth } from './auth.js';
 
 const KEY_PREFIX = 'gasha-scans:';
 
@@ -36,6 +25,28 @@ function writeLocalScans(uid, list) {
   } catch (e) {}
 }
 
+async function callScanHistory(uid, method = 'GET', payload = null) {
+  const user = auth?.currentUser;
+  if (!user || user.uid !== uid) throw new Error('The signed-in account changed before scan history could be saved.');
+  const token = await user.getIdToken();
+  const query = method === 'DELETE' ? `?id=${encodeURIComponent(payload?.id || '')}` : '';
+  const response = await fetch(`/api/scan/history${query}`, {
+    method,
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    ...(payload && method !== 'DELETE' ? { body: JSON.stringify(payload) } : {}),
+  });
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error('The scan-history API returned a non-JSON response.');
+  }
+  if (!response.ok) throw new Error(data.error || `Scan history request failed (${response.status}).`);
+  if (method === 'GET' && !Array.isArray(data.scans)) throw new Error('The scan-history API response is missing scan records.');
+  if (method !== 'GET' && data.success !== true) throw new Error('The scan-history API did not confirm the operation.');
+  return data;
+}
+
 function normalizeScan(raw, uid) {
   return {
     id: raw.id || Date.now(),
@@ -52,6 +63,7 @@ function normalizeScan(raw, uid) {
           count: Number(a.count) || 0,
           urls: Array.isArray(a.urls) ? a.urls.slice(0, 10) : [],
           description: String(a.description || '').slice(0, 800),
+          impact: String(a.impact || '').slice(0, 800),
           solution: String(a.solution || '').slice(0, 800),
           evidence: a.evidence || '',
           reference: a.reference || '',
@@ -75,43 +87,45 @@ export function loadScans(uid) {
 export async function fetchUserScans(uid) {
   if (!uid) return [];
   const local = loadScans(uid);
-  if (!db) return local;
+  if (!auth?.currentUser || auth.currentUser.uid !== uid) return local;
 
+  let remote;
   try {
-    const q = query(
-      collection(db, 'users', uid, 'scans'),
-      orderBy('date', 'desc'),
-      limit(50)
-    );
-    const snap = await getDocs(q);
-    const remote = [];
-    snap.forEach((d) => {
-      remote.push(normalizeScan({ id: d.id, ...d.data() }, uid));
-    });
-
-    // Merge remote & local by scan id so any scan saved while offline or before rules update is preserved
-    const byId = new Map();
-    remote.forEach((s) => byId.set(String(s.id), s));
-    local.forEach((s) => {
-      if (!byId.has(String(s.id))) {
-        byId.set(String(s.id), s);
-      }
-    });
-
-    const merged = Array.from(byId.values())
-      .sort((a, b) => new Date(b.date) - new Date(a.date))
-      .slice(0, 50);
-
-    writeLocalScans(uid, merged);
-    return merged;
+    const data = await callScanHistory(uid);
+    remote = Array.isArray(data.scans) ? data.scans.map((item) => normalizeScan(item, uid)) : [];
   } catch (err) {
-    console.warn('[GASHA] Could not sync Firestore scan history (using user-scoped local cache):', err?.code || err?.message);
+    console.warn('[GASHA] Could not load shared scan history (using user-scoped local cache):', err?.code || err?.message);
     return local;
   }
+
+  // Upload this account's browser-only scans so they become visible to admins
+  // and available on the account's other devices.
+  const remoteIds = new Set(remote.map((scan) => String(scan.id)));
+  const localOnly = local.filter((scan) => !remoteIds.has(String(scan.id)));
+  if (localOnly.length) {
+    try {
+      for (let index = 0; index < localOnly.length; index += 5) {
+        await callScanHistory(uid, 'POST', { scans: localOnly.slice(index, index + 5) });
+      }
+    } catch (err) {
+      console.warn('[GASHA] Could not sync local scans to shared history:', err?.message || err);
+    }
+  }
+
+  const byId = new Map();
+  remote.forEach((scan) => byId.set(String(scan.id), scan));
+  local.forEach((scan) => {
+    if (!byId.has(String(scan.id))) byId.set(String(scan.id), scan);
+  });
+  const merged = Array.from(byId.values())
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .slice(0, 50);
+  writeLocalScans(uid, merged);
+  return merged;
 }
 
-export function saveScan(url, results, uid) {
-  if (!uid) return [];
+export async function saveScan(url, results, uid) {
+  if (!uid) return { scans: [], error: 'Sign in before saving scans to shared history.' };
 
   const scan = normalizeScan(
     {
@@ -130,16 +144,16 @@ export function saveScan(url, results, uid) {
   const kept = [scan, ...loadScans(uid).filter((s) => String(s.id) !== String(scan.id))].slice(0, 50);
   writeLocalScans(uid, kept);
 
-  if (db) {
-    setDoc(doc(db, 'users', uid, 'scans', String(scan.id)), {
-      ...scan,
-      createdAt: serverTimestamp(),
-    }).catch((err) => {
-      console.warn('[GASHA] Could not persist scan to Firestore:', err?.code || err?.message);
-    });
+  try {
+    await callScanHistory(uid, 'POST', { scans: [scan] });
+    return { scans: kept, error: '' };
+  } catch (err) {
+    console.warn('[GASHA] Could not persist scan to shared history:', err?.code || err?.message);
+    return {
+      scans: kept,
+      error: 'Scan completed, but this result is only saved in this browser. It could not be added to the shared admin history.',
+    };
   }
-
-  return kept;
 }
 
 export async function deleteScan(scanId, uid) {
@@ -147,12 +161,10 @@ export async function deleteScan(scanId, uid) {
   const kept = loadScans(uid).filter((s) => String(s.id) !== String(scanId));
   writeLocalScans(uid, kept);
 
-  if (db) {
-    try {
-      await deleteDoc(doc(db, 'users', uid, 'scans', String(scanId)));
-    } catch (err) {
-      console.warn('[GASHA] Could not delete scan from Firestore:', err?.code || err?.message);
-    }
+  try {
+    await callScanHistory(uid, 'DELETE', { id: scanId });
+  } catch (err) {
+    console.warn('[GASHA] Could not delete scan from shared history:', err?.message || err);
   }
   return kept;
 }

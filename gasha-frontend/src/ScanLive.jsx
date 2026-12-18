@@ -1,11 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ShieldAlert, Square } from 'lucide-react';
+import { Square } from 'lucide-react';
 
 const STEPS = [
   ['Crawl', 'Discovering pages and endpoints'],
   ['Scan', 'Evaluating endpoints for vulnerabilities and misconfigurations'],
   ['Report', 'Compiling assessment results'],
 ];
+
+const ACTIVITIES = {
+  crawl: [
+    'resolving target host and establishing TLS session',
+    'discovering robots.txt, sitemap, and public routes',
+    'crawling links, forms, scripts, and API endpoints',
+    'fingerprinting frameworks and server responses',
+  ],
+  scan: [
+    'checking security headers and content policies',
+    'auditing cookies, sessions, and transport settings',
+    'testing discovered parameters for injection patterns',
+    'correlating responses with vulnerability signatures',
+  ],
+};
 
 export function MatrixRain() {
   const ref = useRef(null);
@@ -57,6 +72,7 @@ export function MatrixRain() {
 
 export default function ScanLive({ prog, url, liveSummary, onStop, showMatrix = true }) {
   const [sec, setSec] = useState(0);
+  const [typedCommand, setTypedCommand] = useState('');
   useEffect(() => {
     const id = setInterval(() => setSec((x) => x + 1), 1000);
     return () => clearInterval(id);
@@ -66,20 +82,30 @@ export default function ScanLive({ prog, url, liveSummary, onStop, showMatrix = 
   const overall = Math.min(100, Math.max(0, phase === 0 ? Math.round(prog.p * 0.35) : Math.round(35 + prog.p * 0.65)));
   const time = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
 
+  const command = phase === 0
+    ? `gasha crawl --target ${url}`
+    : `gasha probe --target ${url} --depth=active`;
+  const activityList = ACTIVITIES[phase === 0 ? 'crawl' : 'scan'];
+  const activityIndex = Math.min(activityList.length - 1, Math.floor((Number(prog.p) || 0) / 26));
+  const currentActivity = activityList[activityIndex];
+
+  useEffect(() => {
+    setTypedCommand('');
+    let i = 0;
+    const id = setInterval(() => {
+      i += 1;
+      setTypedCommand(command.slice(0, i));
+      if (i >= command.length) clearInterval(id);
+    }, 24);
+    return () => clearInterval(id);
+  }, [command]);
+
   const totalLive = liveSummary ? (
     (Number(liveSummary.High) || 0) +
     (Number(liveSummary.Medium) || 0) +
     (Number(liveSummary.Low) || 0) +
     (Number(liveSummary.Informational) || 0)
   ) : 0;
-
-  // Circular SVG geometry
-  const size = 228;
-  const center = size / 2;
-  const radius = 84;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - overall / 100);
-  const rotationDeg = (overall / 100) * 360;
 
   return (
     <section className="panel scan-live-panel" aria-live="polite">
@@ -90,122 +116,21 @@ export default function ScanLive({ prog, url, liveSummary, onStop, showMatrix = 
       )}
 
       <div className="scan-live-content">
-        <div className="scan-live-header">
-          <span className="scan-live-badge">
-            <span className="scan-live-dot" />
-            <span>ACTIVE WEBSITE SCAN</span>
-          </span>
-          <div className="scan-live-url">{url}</div>
-        </div>
-
-        {/* Circular Scanning Animation */}
-        <div className="scan-circle-stage" role="progressbar" aria-valuenow={overall} aria-valuemin={0} aria-valuemax={100} aria-label="Website scan progress">
-          <div className="scan-pulse-ring" aria-hidden="true" />
-          <div className="scan-orbit-outer" aria-hidden="true" />
-          <div className="scan-orbit-sweep" aria-hidden="true" />
-
-          <svg className="scan-progress-svg" viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
-            <defs>
-              <linearGradient id="scanRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#00ff66" />
-                <stop offset="100%" stopColor="#10b981" />
-              </linearGradient>
-            </defs>
-
-            {/* Subtle inner guide ring */}
-            <circle
-              cx={center}
-              cy={center}
-              r={radius - 14}
-              fill="none"
-              stroke="rgba(0, 255, 0, 0.14)"
-              strokeWidth="1"
-              strokeDasharray="3 5"
-            />
-
-            {/* Base progress track */}
-            <circle
-              cx={center}
-              cy={center}
-              r={radius}
-              fill="none"
-              stroke="rgba(0, 255, 0, 0.14)"
-              strokeWidth="7"
-            />
-
-            {/* Active progress arc */}
-            <circle
-              cx={center}
-              cy={center}
-              r={radius}
-              fill="none"
-              stroke="url(#scanRingGrad)"
-              strokeWidth="7"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={dashOffset}
-              transform={`rotate(-90 ${center} ${center})`}
-              className="scan-progress-arc"
-            />
-
-            {/* Leading indicator dot synced smoothly along circumference */}
-            {overall > 0 && overall < 100 && (
-              <g
-                className="scan-progress-tip-wrap"
-                style={{ transform: `rotate(${rotationDeg}deg)`, transformOrigin: `${center}px ${center}px` }}
-              >
-                <circle
-                  cx={center}
-                  cy={center - radius}
-                  r="5"
-                  fill="#ffffff"
-                  stroke="#00ff66"
-                  strokeWidth="2.5"
-                  className="scan-progress-tip"
-                />
-              </g>
-            )}
-          </svg>
-
-          <div className="scan-circle-center">
-            <span className="scan-circle-phase">{phase === 0 ? 'CRAWLING' : 'SCANNING'}</span>
-            <span className="scan-circle-pct">{overall}%</span>
-            <span className="scan-circle-time">{time}</span>
+        <div className="scan-terminal" aria-label="Live scan terminal output">
+          <div className="scan-terminal-bar">
+            <span className="terminal-dot terminal-dot-red" />
+            <span className="terminal-dot terminal-dot-yellow" />
+            <span className="terminal-dot terminal-dot-green" />
+            <span className="scan-terminal-title">gasha-scanner / live</span>
           </div>
-        </div>
-
-        {totalLive > 0 && (
-          <div className="scan-live-summary">
-            <span className="scan-summary-lead">
-              <ShieldAlert size={14} />
-              <span>Findings detected: {totalLive}</span>
-            </span>
-            {liveSummary.High > 0 && <span style={{ color: '#ef4444' }}>High: {liveSummary.High}</span>}
-            {liveSummary.Medium > 0 && <span style={{ color: '#f59e0b' }}>Medium: {liveSummary.Medium}</span>}
-            {liveSummary.Low > 0 && <span style={{ color: '#10b981' }}>Low: {liveSummary.Low}</span>}
-            {liveSummary.Informational > 0 && <span style={{ color: '#38bdf8' }}>Info: {liveSummary.Informational}</span>}
+          <div className="scan-terminal-body">
+            <div><span className="terminal-prompt">$</span> {typedCommand} <span className="terminal-progress">[{overall}%]</span><span className="terminal-cursor" /></div>
+            <div className="terminal-output"><span className="terminal-ok">[ok]</span> target handshake established</div>
+            <div className="terminal-output terminal-active-line"><span className="terminal-info">[run]</span> {currentActivity}</div>
+            <div className="terminal-output"><span className="terminal-info">[···]</span> {STEPS[phase][1].toLowerCase()} <span className="terminal-progress">{overall}%</span></div>
+            <div className="terminal-output terminal-dim">{totalLive ? `findings buffered: ${totalLive}` : 'no findings confirmed yet'}<span className="terminal-cursor terminal-cursor-small" /></div>
+            <div className="terminal-progress-track" role="progressbar" aria-valuenow={overall} aria-valuemin="0" aria-valuemax="100" aria-label="Website scan progress"><span style={{ width: `${overall}%` }} /></div>
           </div>
-        )}
-
-        <div className="scan-stepper">
-          {STEPS.map(([name], i) => {
-            const done = i < phase;
-            const active = i === phase;
-            return (
-              <div key={name} className={`scan-step ${done ? 'is-done' : ''} ${active ? 'is-active' : ''}`}>
-                {i > 0 && <span className="scan-step-line" aria-hidden="true" />}
-                <span className="scan-step-node">
-                  {done ? <Check size={13} strokeWidth={2.8} /> : i + 1}
-                </span>
-                <span className="scan-step-label">{name}</span>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="scan-live-meta">
-          <div className="scan-live-detail">{STEPS[phase][1]}...</div>
-          <div className="scan-live-submeta">Elapsed {time} · Current phase {prog.p}%</div>
         </div>
 
         {onStop && (

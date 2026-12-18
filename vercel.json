@@ -1,8 +1,9 @@
 {
+  "devCommand": "npm run dev",
+  "installCommand": "npm install && cd gasha-frontend && npm install",
   "buildCommand": "cd gasha-frontend && npm install && npm run build",
   "outputDirectory": "gasha-frontend/dist",
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/$1" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/admin", "destination": "/index.html" }
   ]
 }

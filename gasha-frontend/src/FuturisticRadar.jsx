@@ -151,7 +151,7 @@ export default function FuturisticRadar() {
 
       <div className="hud-telemetry-chip chip-top-left">
         <span className="chip-indicator" />
-        <span className="chip-label">OWASP TOP 10: ACTIVE</span>
+        <span className="chip-label">SECURITY CHECKS: ACTIVE</span>
       </div>
 
       <div className="hud-telemetry-chip chip-top-right">

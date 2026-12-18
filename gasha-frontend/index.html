@@ -4,6 +4,16 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#000000" />
+<script>
+  (() => {
+    let savedTheme = null;
+    try { savedTheme = localStorage.getItem('gasha-theme'); } catch (error) {}
+    const theme = savedTheme === 'light' || savedTheme === 'dark'
+      ? savedTheme
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = theme;
+  })();
+</script>
 <title>GASHA</title>
 <link rel="icon" type="image/webp" href="/logo.webp" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />

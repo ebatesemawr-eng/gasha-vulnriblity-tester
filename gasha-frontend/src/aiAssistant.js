@@ -1,5 +1,6 @@
 import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
-import { app, auth, configured } from './auth.js';
+import { getToken } from 'firebase/app-check';
+import { app, appCheck, auth, configured } from './auth.js';
 
 export const AI_MODEL_NAME =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_FIREBASE_AI_MODEL) ||
@@ -99,7 +100,7 @@ function mapAiError(err) {
   }
   if (/401|unauthenticated|unauthorized/i.test(code + ' ' + msg)) {
     return new Error(
-      'Firebase AI Logic rejected this request as unauthenticated. Sign out and sign in again, then retry. If it still fails, check Firebase Console → AI Logic → Authentication: this app currently requires a signed-in Firebase user.'
+      'Firebase AI Logic returned 401 after GASHA refreshed the signed-in Firebase account. Check the browser console for App Check 403 errors first; local debug tokens must be registered in Firebase Console → Security → App Check → Apps → Manage debug tokens. If App Check is valid, confirm Firebase AI Logic and Firebase Authentication use the same Firebase project and review AI Logic → Settings.'
     );
   }
   if (/api-not-enabled|firebaseai|generative-language|403|permission/i.test(code + ' ' + msg)) {
@@ -169,6 +170,20 @@ export async function askGashaAi({
     // provider. This avoids sending an expired or stale credential after a
     // long-lived browser session or a recent sign-in/configuration change.
     await auth.currentUser.getIdToken(true);
+  }
+
+  if (!appCheck) {
+    throw new Error(
+      'Firebase App Check is not initialized. For local development, enable the App Check debug provider and register its browser token in Firebase Console → Security → App Check → Apps → Manage debug tokens. For a deployed app, configure the web app with a reCAPTCHA Enterprise site key.'
+    );
+  }
+  try {
+    await getToken(appCheck);
+  } catch (err) {
+    console.warn('[GASHA AI] Firebase App Check token could not be obtained:', err?.code || err?.message);
+    throw new Error(
+      'Firebase could not obtain a valid App Check token. On localhost, copy the App Check debug token from the browser console and register it in Firebase Console → Security → App Check → Apps → Manage debug tokens, then reload the page. For production, use a registered reCAPTCHA Enterprise provider.'
+    );
   }
 
   const ai = getAiClient();

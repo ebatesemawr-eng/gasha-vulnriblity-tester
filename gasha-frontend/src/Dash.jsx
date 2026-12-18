@@ -5,7 +5,7 @@ import ScanStatus, { MatrixRain } from './ScanLive.jsx';
 import ScanResults from './ScanResults.jsx';
 import AiAssistant from './AiAssistant.jsx';
 import NewsFeed from './NewsFeed.jsx';
-import { downloadReport, downloadCsv } from './report.js';
+import { downloadReport } from './report.js';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Home, Link2, Clock, ShieldAlert, Compass, FileText, Settings,
@@ -122,7 +122,6 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
               <td>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button className="btn" type="button" style={{ padding: '3px 8px', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); downloadReport(x); }}>HTML</button>
-                  <button className="btn" type="button" style={{ padding: '3px 8px', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); downloadCsv(x); }}>CSV</button>
                   <button
                     className="btn"
                     type="button"
@@ -212,17 +211,19 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
 
       const r = await getResults(u);
       setRes(r);
-      const saved = saveScan(u, r, uid);
-      setHist(saved);
-      setSelectedScan(saved[0] || null);
+      const saved = await saveScan(u, r, uid);
+      setHist(saved.scans);
+      setSelectedScan(saved.scans[0] || null);
+      if (saved.error) setErr(saved.error);
     } catch (x) {
       try {
         const r = await getResults(u);
-        if (r && r.alerts && r.alerts.length > 0) {
+        if (r && Array.isArray(r.alerts)) {
           setRes(r);
-          const saved = saveScan(u, r, uid);
-          setHist(saved);
-          setSelectedScan(saved[0] || null);
+          const saved = await saveScan(u, r, uid);
+          setHist(saved.scans);
+          setSelectedScan(saved.scans[0] || null);
+          setErr(saved.error || x.message || 'Scan completed with a warning.');
         } else {
           setErr(x.message || 'Scan encountered an issue.');
         }
@@ -330,7 +331,8 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
   if (page === 'history') body = <div className="panel">{scanRows(hist)}</div>;
   if (page === 'vulns') body = res ? <ScanResults res={res} scan={selectedScan || hist[0]} onAskAi={handleAskAi} /> : (hist.length > 0 ? <ScanResults res={{ summary: hist[0].summary, alerts: hist[0].alerts }} scan={hist[0]} onAskAi={handleAskAi} /> : <div className="panel"><Empty a="vEmptyT" b="vEmptyD" /></div>);
   if (page === 'reports') body = hist.length > 0 ? (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 16 }}>
+    <div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 16 }}>
       {hist.map((item) => (
         <div key={item.id} className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -348,12 +350,12 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
           </div>
           <div style={{ display: 'flex', gap: 10, marginTop: 'auto' }}>
             <button className="btn p" type="button" style={{ flex: 1, fontSize: 12, padding: '6px 12px' }} onClick={() => downloadReport(item)}>Download HTML</button>
-            <button className="btn" type="button" style={{ flex: 1, fontSize: 12, padding: '6px 12px' }} onClick={() => downloadCsv(item)}>Download CSV</button>
           </div>
         </div>
       ))}
+      </div>
     </div>
-  ) : <><div className="grid3" style={{ marginTop: 0 }}>{['rA', 'rB', 'rC'].map((k) => <div className="panel" key={k} style={{ marginTop: 0 }}><h3>{t(k)}</h3><p>{t('rNone')}</p></div>)}</div><Empty a="rEmptyT" b="rEmptyD" /></>;
+  ) : <><div className="grid3" style={{ marginTop: 0 }}>{['rA', 'rB', 'rC'].map((k) => <div className="panel" key={k} style={{ marginTop: 0 }}><h3>{t(k)}</h3><p>{t('rNone')}</p></div>)}</div><Empty a="rEmptyT" b={t('rEmptyD')} /></>;
 
   if (page === 'prefs') body = (
     <div className="settings-grid">

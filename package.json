@@ -3,8 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "npm --prefix gasha-frontend run dev",
+    "dev": "npm --prefix gasha-frontend run dev -- --config ../vite.config.js",
     "build": "npm --prefix gasha-frontend run build",
     "preview": "npm --prefix gasha-frontend run preview"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.5.0"
   }
 }

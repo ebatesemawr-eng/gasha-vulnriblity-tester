@@ -1,4 +1,5 @@
 // Vercel Serverless Function: POST /api/scan/stop
+import { writeSecurityEvent } from '../_adminAuth.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -14,5 +15,6 @@ export default async function handler(req, res) {
     return;
   }
 
+  await writeSecurityEvent({ type: 'scan_stopped', severity: 'medium', actorUid: req.user?.uid || null });
   return res.status(200).json({ success: true, stopped: true });
 }
