@@ -5,11 +5,10 @@ import ScanStatus, { MatrixRain } from './ScanLive.jsx';
 import ScanResults from './ScanResults.jsx';
 import AiAssistant from './AiAssistant.jsx';
 import NewsFeed from './NewsFeed.jsx';
-import SemgrepScanner from './SemgrepScanner.jsx';
 import { downloadReport, downloadCsv } from './report.js';
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Home, Link2, Clock, ShieldAlert, Compass, FileText, Settings, Code2,
+  Home, Link2, Clock, ShieldAlert, Compass, FileText, Settings,
   Globe, AlertTriangle, CheckCircle2, Activity, Lock, Wrench,
   BookOpen, ArrowRight, ExternalLink, Bug, Shield, BarChart3,
   Newspaper, PanelLeftClose, PanelLeftOpen, Trash2
@@ -17,12 +16,12 @@ import {
 
 const GROUPS = [
   ['gMain', [['overview', Home, 'dOverview']]],
-  ['gScan', [['scan', Link2, 'dUrl'], ['code-scan', Code2, 'nCodeScan'], ['history', Clock, 'dHist']]],
+  ['gScan', [['scan', Link2, 'dUrl'], ['history', Clock, 'dHist']]],
   ['gInsights', [['vulns', ShieldAlert, 'dVuln'], ['reports', FileText, 'nReports'], ['news', Newspaper, 'dNews'], ['explore', Compass, 'dExplore']]],
   ['gSys', [['prefs', Settings, 'dSettings']]]
 ];
-const TITLE = { overview: 'oTitle', scan: 'dUrl', 'code-scan': 'nCodeScan', history: 'dHist', vulns: 'dVuln', explore: 'dExplore', news: 'nwSub', reports: 'rTitle', prefs: 'dSettings' };
-const SUB = { overview: 'oSub', scan: 'sSub', 'code-scan': 'codeScanSub', history: 'hSub', vulns: 'vSub', explore: 'eSub', news: 'nwSub', reports: 'rSub', prefs: 'stSub' };
+const TITLE = { overview: 'oTitle', scan: 'dUrl', history: 'dHist', vulns: 'dVuln', explore: 'dExplore', news: 'nwSub', reports: 'rTitle', prefs: 'dSettings' };
+const SUB = { overview: 'oSub', scan: 'sSub', history: 'hSub', vulns: 'vSub', explore: 'eSub', news: 'nwSub', reports: 'rSub', prefs: 'stSub' };
 const LINKS = [
   ['x1', ShieldAlert, 'https://owasp.org/www-project-top-ten/'],
   ['x2', Lock, 'https://cheatsheetseries.owasp.org/'],
@@ -330,7 +329,6 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
     </>
   );
   if (page === 'scan') body = scanForm;
-  if (page === 'code-scan') body = <SemgrepScanner />;
   if (page === 'history') body = <div className="panel">{scanRows(hist)}</div>;
   if (page === 'vulns') body = res ? <ScanResults res={res} scan={selectedScan || hist[0]} onAskAi={handleAskAi} /> : (hist.length > 0 ? <ScanResults res={{ summary: hist[0].summary, alerts: hist[0].alerts }} scan={hist[0]} onAskAi={handleAskAi} /> : <div className="panel"><Empty a="vEmptyT" b="vEmptyD" /></div>);
   if (page === 'reports') body = hist.length > 0 ? (

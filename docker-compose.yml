@@ -1,8 +1,0 @@
-services:
-  semgrep:
-    build: ./semgrep-service
-    ports:
-      - "127.0.0.1:8010:8010"
-    environment:
-      SEMGREP_CORS_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173"
-      SEMGREP_APP_TOKEN: ${SEMGREP_APP_TOKEN:-}

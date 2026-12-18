@@ -19,10 +19,10 @@ import AdminDashboard from './AdminDashboard.jsx';
 import { isAdminEmail } from './adminApi.js';
 import './style.css';
 
-const DASH = ['overview', 'scan', 'code-scan', 'history', 'vulns', 'explore', 'news', 'reports', 'prefs'];
+const DASH = ['overview', 'scan', 'history', 'vulns', 'explore', 'news', 'reports', 'prefs'];
 const AUTH_PAGES = ['login', 'signup', 'register'];
 const PAGES = ['home', 'about', ...AUTH_PAGES, ...DASH];
-const NAV = [['home', 'nHome'], ['scan', 'nScan'], ['code-scan', 'nCodeScan'], ['reports', 'nReports'], ['about', 'nAbout']];
+const NAV = [['home', 'nHome'], ['scan', 'nScan'], ['reports', 'nReports'], ['about', 'nAbout']];
 const store = (k, v) => {
   try {
     if (v === undefined) return localStorage.getItem(k);
