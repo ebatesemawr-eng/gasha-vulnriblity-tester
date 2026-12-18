@@ -71,5 +71,10 @@ export default async ({ mode }) => {
   return {
     root: frontendRoot,
     plugins: [localApiRoutes()],
+    server: {
+      proxy: {
+        '/api/semgrep': { target: 'http://127.0.0.1:8010', changeOrigin: true },
+      },
+    },
   };
 };

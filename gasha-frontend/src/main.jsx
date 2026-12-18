@@ -8,7 +8,6 @@ import {
 import { T } from './i18n.js';
 import { Facebook, Github, X, Instagram } from './icons.jsx';
 import Shell from './Dash.jsx';
-import Matrix from './Matrix.jsx';
 import FuturisticRadar from './FuturisticRadar.jsx';
 import CyberTicker from './CyberTicker.jsx';
 import VulnerabilityLab from './VulnerabilityLab.jsx';
@@ -20,10 +19,10 @@ import AdminDashboard from './AdminDashboard.jsx';
 import { isAdminEmail } from './adminApi.js';
 import './style.css';
 
-const DASH = ['overview', 'scan', 'history', 'vulns', 'explore', 'news', 'reports', 'prefs'];
+const DASH = ['overview', 'scan', 'code-scan', 'history', 'vulns', 'explore', 'news', 'reports', 'prefs'];
 const AUTH_PAGES = ['login', 'signup', 'register'];
 const PAGES = ['home', 'about', ...AUTH_PAGES, ...DASH];
-const NAV = [['home', 'nHome'], ['scan', 'nScan'], ['reports', 'nReports'], ['about', 'nAbout']];
+const NAV = [['home', 'nHome'], ['scan', 'nScan'], ['code-scan', 'nCodeScan'], ['reports', 'nReports'], ['about', 'nAbout']];
 const store = (k, v) => {
   try {
     if (v === undefined) return localStorage.getItem(k);
@@ -64,9 +63,9 @@ function App() {
   const [menu, setMenu] = useState(false);
   const [user, setUser] = useState(undefined);
   const [quickUrl, setQuickUrl] = useState('');
-  const [soundOn, setSoundOn] = useState(isSoundEnabled);
   const [scanMode, setScanMode] = useState(() => store('gasha-default-scan-mode') === 'full' ? 'full' : 'quick');
   const [matrixMotion, setMatrixMotion] = useState(() => store('gasha-matrix-motion') !== 'off');
+  const [soundOn, setSoundOn] = useState(isSoundEnabled);
   const [theme, setTheme] = useState(getInitialTheme);
   const [lang, setLang] = useState(() => store('gasha-lang') === 'am' ? 'am' : 'en');
   const t = (k) => T[lang]?.[k] || k;
@@ -122,8 +121,6 @@ function App() {
 
   return (
     <>
-      <Matrix theme={theme} enabled={matrixMotion} />
-
       {/* Header */}
       <header className="hud-header">
         <div className="hud-header-container">
@@ -138,7 +135,7 @@ function App() {
           </div>
 
           <nav className={`hud-nav ${menu ? 'is-open' : ''}`}>
-            {NAV.map(([p, k]) => (
+            {user && NAV.map(([p, k]) => (
               <a
                 key={p}
                 href={'#' + p}
@@ -152,7 +149,7 @@ function App() {
                 <span>{t(k)}</span>
               </a>
             ))}
-            <a
+            {user && <a
               href="#news"
               className={`hud-nav-item ${page === 'news' ? 'active' : ''}`}
               onClick={() => {
@@ -162,7 +159,7 @@ function App() {
             >
               <span className="nav-pip" />
               <span>{t('dNews')}</span>
-            </a>
+            </a>}
             {user ? (
               <button className="hud-mob-auth" type="button" onClick={() => { logOut(); setMenu(false); }}>
                 {t('logout')}

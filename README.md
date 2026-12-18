@@ -14,6 +14,7 @@ GASHA is a web security assessment platform built with React, Vite, Node.js serv
 ## Features
 
 - Run quick security checks or full vulnerability scans against an authorized target.
+- Analyze source files or public GitHub repositories with the optional Semgrep code scanner.
 - Review scan status, severity summaries, evidence, affected URLs, and remediation guidance.
 - Save signed-in users’ scan history to Firestore and review account activity in the administrator dashboard.
 - Export scan reports as HTML or PDF.
@@ -30,11 +31,13 @@ GASHA supports security review; it is not a substitute for a qualified penetrati
 | API | Node.js serverless functions for Vercel |
 | Identity and data | Firebase Authentication and Cloud Firestore |
 | AI assistance | Firebase AI Logic (optional) |
+| Source scanning | Semgrep CLI service (optional) |
 | Optional scanning backend | PHP and OWASP ZAP integration in `Backend/backend/` |
 
 ## Requirements
 
 - Node.js 20.19+ or 22.12+, with npm
+- Python 3.10+, Semgrep CLI, FastAPI, and Uvicorn for local code scanning, or Docker Compose
 - Vercel CLI for local Vercel functions
 - PHP, Composer, and OWASP ZAP only if you use the optional PHP/ZAP backend
 
@@ -114,6 +117,33 @@ If you set the Vercel Root Directory to `gasha-frontend/`, use the matching API 
 
 The PHP/ZAP service is separate from Vercel. Configure a reachable backend if you use that integration.
 
+## Source code scanning with Semgrep
+
+The dashboard's **Code Scanner** page scans selected source files or a public GitHub repository using the Semgrep service. Start the service and frontend from the repository root with `./start.sh`; this starts Semgrep with Docker Compose when available, or uses an installed Semgrep CLI and Python environment. To run the service separately with Docker Compose:
+
+```bash
+docker compose up --build semgrep
+npm run dev
+```
+
+Without Docker Compose, install Semgrep and the service dependencies, then run the API in one terminal:
+
+```bash
+python3 -m pip install -r semgrep-service/requirements.txt
+cd semgrep-service
+SEMGREP_SEND_METRICS=off python3 -m uvicorn app:app --host 127.0.0.1 --port 8010
+```
+
+Run `npm run dev` from the repository root in another terminal. The Vite server proxies `/api/semgrep` to `http://127.0.0.1:8010`. Check `http://127.0.0.1:8010/health` if scans cannot reach the service.
+
+Scans accept up to 100 supported source files and 1 MB of source. Individual files larger than 256 KB are skipped. Repository scans use the public repository's default branch; private repositories and branch selection are not supported. The Semgrep service applies the `p/security-audit` ruleset. Selected source is sent to the scanner for the duration of the scan and removed from its temporary workspace afterward.
+
+For deployments, run `semgrep-service` as a private service and configure the server-side `SEMGREP_SERVICE_URL` for the API proxy. If connecting a static frontend directly to the service, set `VITE_SEMGREP_API_URL` and allow the frontend origin in `SEMGREP_CORS_ORIGINS`. Store any `SEMGREP_APP_TOKEN` as a service secret; never place it in a `VITE_` variable or frontend code.
+
+## Scan and support interface
+
+Website and code scans show live progress while the scan is running. The AI assistant opens from the floating icon-only **Message** button.
+
 ## Repository layout
 
 ```text
@@ -124,13 +154,12 @@ The PHP/ZAP service is separate from Vercel. Configure a reachable backend if yo
 ├── gasha-frontend/
 │   ├── public/             # GASHA logo and static assets
 │   └── src/                # React UI, auth, scanning, and reports
+├── semgrep-service/        # Optional Semgrep API service
 ├── scripts/                # Firebase administrator setup utilities
+├── start.sh                # Local development startup helper
+├── docker-compose.yml      # Optional Semgrep service container
 ├── firestore.rules         # Firestore access rules
 ├── package.json            # Root development and build scripts
 ├── vercel.json             # Vercel build and routing configuration
 └── README.md
 ```
-
-## License
-
-This repository does not currently include a `LICENSE` file. Add one before distributing the project under a specific open-source license.
