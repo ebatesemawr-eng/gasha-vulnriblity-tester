@@ -31,12 +31,14 @@ GASHA supports security review; it is not a substitute for a qualified penetrati
 | Identity and data | Firebase Authentication and Cloud Firestore |
 | AI assistance | Firebase AI Logic (optional) |
 | Optional scanning backend | PHP and OWASP ZAP integration in `Backend/backend/` |
+| Project PDF generator | PHP and FPDF in `docs/` (documentation only) |
 
 ## Requirements
 
 - Node.js 20.19+ or 22.12+, with npm
 - Vercel CLI for local Vercel functions
-- PHP, Composer, and OWASP ZAP only if you use the optional PHP/ZAP backend
+- PHP and Composer only if you regenerate the project PDFs or use the optional PHP/ZAP backend
+- OWASP ZAP only if you use the optional PHP/ZAP backend
 
 ## Run locally
 
@@ -66,6 +68,18 @@ npm run build
 ```
 
 Vite does not start the optional PHP/ZAP backend. Configure and run that service separately if you use it.
+
+### Regenerate the project PDFs
+
+The documentation-only PDF generator is separate from the website build and deployment. To regenerate the two PDFs in `docs/`, run:
+
+PHP must have the `iconv`, `gd`, and `zlib` extensions enabled.
+
+```bash
+cd docs
+composer install
+php create_pdfs.php
+```
 
 ## Firebase configuration
 
@@ -124,7 +138,7 @@ Website scans show live progress while the scan is running. The AI assistant ope
 .
 ├── api/                    # Vercel API handlers
 ├── Backend/backend/        # Optional PHP and OWASP ZAP integration
-├── docs/                   # Project guides and PDFs
+├── docs/                   # PHP PDF generator, project guides, and PDFs
 ├── gasha-frontend/
 │   ├── public/             # GASHA logo and static assets
 │   └── src/                # React UI, auth, scanning, and reports

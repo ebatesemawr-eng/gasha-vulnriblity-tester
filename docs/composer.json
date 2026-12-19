@@ -1,0 +1,6 @@
+{
+  "require": {
+    "ext-iconv": "*",
+    "setasign/fpdf": "^1.8"
+  }
+}
