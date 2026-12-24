@@ -45,7 +45,7 @@ const current = () => {
 const CARDS = [
   [Search, 'c1', 'DAST', 'Web Surface Scanning', 'Automated endpoint discovery and testing for SQLi, XSS, CSRF, and misconfigurations.'],
   [Lock, 'c2', 'POSTURE', 'HTTP & TLS Verification', 'Evaluation of CSP, HSTS, X-Frame-Options, Referrer-Policy, and cookie flags.'],
-  [FileText, 'c3', 'REPORTS', 'Structured Audit Exports', 'Severity distributions, affected URLs, and exportable HTML and CSV reports.'],
+  [FileText, 'c3', 'REPORTS', 'Structured Audit Exports', 'Severity distributions, affected URLs, and downloadable PDF reports.'],
   [ShieldCheck, 'c4', 'WEB SECURITY', 'Actionable Guidance', 'Practical remediation recommendations for common web security risks.']
 ];
 const ICON = { Facebook, GitHub: Github, X, Instagram, Telegram: Send };
@@ -345,7 +345,7 @@ function App() {
                 <div className="telemetry-label">Crawling &amp; Active Vulnerability Checks</div>
               </div>
               <div className="telemetry-col">
-                <div className="telemetry-val">HTML / CSV</div>
+                <div className="telemetry-val">PDF</div>
                 <div className="telemetry-label">Structured Security Reports</div>
               </div>
             </div>

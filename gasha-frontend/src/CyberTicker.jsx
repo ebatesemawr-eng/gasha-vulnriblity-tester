@@ -8,7 +8,7 @@ const BASE_ITEMS = [
   { icon: Globe, tag: 'TRANSPORT AUDIT', text: 'HTTPS enforcement and session cookie flag analysis' },
   { icon: Activity, tag: 'WEB SECURITY', text: 'Assessment coverage for SQLi, XSS, CSRF, and misconfigurations' },
   { icon: Zap, tag: 'QUICK SCAN', text: 'Rapid passive endpoint posture checks in under 30 seconds' },
-  { icon: Radio, tag: 'EXPORTABLE REPORTS', text: 'Structured HTML and CSV security assessment exports' },
+  { icon: Radio, tag: 'EXPORTABLE REPORTS', text: 'Structured PDF security assessment reports' },
 ];
 
 export default function CyberTicker() {

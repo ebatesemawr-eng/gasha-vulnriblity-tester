@@ -16,7 +16,7 @@ GASHA is a web security assessment platform built with React, Vite, Node.js serv
 - Run quick security checks or full vulnerability scans against an authorized target.
 - Review scan status, severity summaries, evidence, affected URLs, and remediation guidance.
 - Save signed-in users’ scan history to Firestore and review account activity in the administrator dashboard.
-- Export scan reports as HTML or CSV.
+- Export scan reports as PDF.
 - Use the vulnerability learning lab, security news feed, and optional AI security assistant.
 - Switch between light and dark appearance, and English and Amharic.
 
