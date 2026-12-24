@@ -19,7 +19,7 @@ export default async function handler(req, res) {
         return res.status(200).json(await createDomainChallenge(user.uid, body.domain));
       }
       if (body.action === 'verify') {
-        const hostname = await verifyDomainChallenge(user.uid, body.domain, body.method || 'dns');
+        const hostname = await verifyDomainChallenge(user.uid, body.domain, body.method || 'http');
         return res.status(200).json({ success: true, hostname });
       }
       return res.status(400).json({ error: 'Choose a domain verification action.' });

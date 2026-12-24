@@ -9,7 +9,6 @@ export default function DomainVerification({ onSelectHostname, selectedHostname 
   const [domain, setDomain] = useState('');
   const [domains, setDomains] = useState([]);
   const [challenge, setChallenge] = useState(null);
-  const [method, setMethod] = useState('dns');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -48,8 +47,7 @@ export default function DomainVerification({ onSelectHostname, selectedHostname 
       const result = await createDomainChallenge(domain);
       setDomain(result.hostname);
       setChallenge(result);
-      setMethod('dns');
-      setMessage('Challenge created. Choose one verification method below.');
+      setMessage('Challenge created. Publish the verification file on the target website, then check it below.');
     } catch (e) {
       setError(e.message || 'Could not create a verification challenge.');
     } finally {
@@ -79,7 +77,7 @@ export default function DomainVerification({ onSelectHostname, selectedHostname 
     <section className="panel domain-verification-panel" aria-labelledby="verified-domains-title">
       <h3 id="verified-domains-title">Verify and select a website</h3>
       <p className="muted">
-        Verify that you can control a hostname, then select it for scanning. Keep its DNS record or proof file available; GASHA checks the proof before each scan.
+        Verify that you can control a hostname by publishing a temporary file on its website. Select verified sites for scanning below.
       </p>
 
       <div className="domain-flow-step">
@@ -110,42 +108,17 @@ export default function DomainVerification({ onSelectHostname, selectedHostname 
         <div className="domain-flow-step" aria-live="polite">
           <div className="domain-step-heading">
             <span className="domain-step-number">2</span>
-            <div><b>Choose one verification method</b><span className="muted">Both methods prove control of {challenge.hostname}. Complete either DNS TXT or website-file verification.</span></div>
+            <div><b>Publish the verification file</b><span className="muted">Add this file to {challenge.hostname}'s public web root and deploy the website.</span></div>
           </div>
-
-          <div className="domain-proof-methods" role="radiogroup" aria-label="Verification method">
-            <label className={`domain-proof-method-option ${method === 'dns' ? 'selected' : ''}`}>
-              <input type="radio" name="domain-proof-method" value="dns" checked={method === 'dns'} onChange={() => setMethod('dns')} disabled={busy} />
-              <span><b>DNS TXT record</b><small>Add a record in the domain's DNS settings.</small></span>
-            </label>
-            <label className={`domain-proof-method-option ${method === 'http' ? 'selected' : ''}`}>
-              <input type="radio" name="domain-proof-method" value="http" checked={method === 'http'} onChange={() => setMethod('http')} disabled={busy} />
-              <span><b>Website file</b><small>Publish a text file on the target website.</small></span>
-            </label>
+          <div className="domain-challenge">
+            <b>Website verification file</b>
+            <div><span>URL path</span><code>{challenge.proofPath}</code></div>
+            <div><span>File contents</span><code>{challenge.recordValue}</code></div>
+            <span className="muted">For Vite or React, save the file under public/ followed by this path. For other hosting, put it in the document root.</span>
+            <button className="btn p" type="button" onClick={() => handleVerify('http')} disabled={busy}>
+              {busy ? 'Checking…' : 'Check website file and verify'}
+            </button>
           </div>
-
-          {method === 'dns' ? (
-            <div className="domain-challenge">
-              <b>DNS TXT record</b>
-              <div><span>Type</span><code>TXT</code></div>
-              <div><span>Name / host</span><code>{challenge.recordName}</code></div>
-              <div><span>Value</span><code>{challenge.recordValue}</code></div>
-              <button className="btn p" type="button" onClick={() => handleVerify('dns')} disabled={busy}>
-                {busy ? 'Checking…' : 'Check DNS record'}
-              </button>
-            </div>
-          ) : (
-            <div className="domain-challenge">
-              <b>Website verification file</b>
-              <span className="muted">Place this file in the target website's public web root so it is served at the URL path below, then deploy that website.</span>
-              <div><span>URL path</span><code>{challenge.proofPath}</code></div>
-              <div><span>File contents</span><code>{challenge.recordValue}</code></div>
-              <span className="muted">For Vite or React, save it under public/ followed by this path. For other hosting, put it in the document root.</span>
-              <button className="btn p" type="button" onClick={() => handleVerify('http')} disabled={busy}>
-                {busy ? 'Checking…' : 'Check website file'}
-              </button>
-            </div>
-          )}
           <span className="domain-expiry-note">This setup challenge expires in five hours. A verified hostname is valid for 30 days; keep its proof in place.</span>
         </div>
       )}
@@ -160,7 +133,7 @@ export default function DomainVerification({ onSelectHostname, selectedHostname 
         </div>
         {domains.length ? domains.map((item) => {
           const selected = selectedHostname.toLowerCase() === item.hostname.toLowerCase();
-          const proofName = item.method === 'http' ? 'Website file' : 'DNS TXT';
+          const proofName = item.method === 'http' ? 'Website file' : 'Legacy DNS TXT';
           return (
             <div className={`verified-domain-card ${selected ? 'selected' : ''}`} key={item.hostname}>
               <div className="verified-domain-card-main">
@@ -186,7 +159,7 @@ export default function DomainVerification({ onSelectHostname, selectedHostname 
             </div>
           );
         }) : <span className="muted">Verified websites will appear here after you complete a challenge.</span>}
-        {domains.length > 0 && <span className="muted">To remove a site from this list, remove its website proof file or DNS TXT record.</span>}
+        {domains.length > 0 && <span className="muted">To remove a site from this list, remove the proof used for that hostname.</span>}
       </div>
     </section>
   );

@@ -164,50 +164,42 @@ export async function createDomainChallenge(uid, input) {
   const hostname = normalizeDomain(input);
   const proofExpiresAt = Date.now() + PROOF_TTL_MS;
   const token = `gasha-verification=${uid}:${proofExpiresAt}:${randomBytes(24).toString('hex')}`;
-  const recordName = domainRecordName(hostname);
   const proofPath = `/.well-known/gasha-verification/${randomBytes(16).toString('hex')}.txt`;
   const expiresAt = Date.now() + CHALLENGE_TTL_MS;
   await adminDb().doc(domainPath(uid, 'domainChallenges', hostname)).set({
     hostname,
     token,
-    recordName,
     proofPath,
     expiresAt,
     proofExpiresAt,
     createdAt: new Date().toISOString(),
   });
-  return { hostname, recordName, recordType: 'TXT', recordValue: token, proofPath, expiresAt, proofExpiresAt };
+  return { hostname, recordValue: token, proofPath, expiresAt, proofExpiresAt };
 }
 
-export async function verifyDomainChallenge(uid, input, method = 'dns') {
+export async function verifyDomainChallenge(uid, input, method = 'http') {
   const hostname = normalizeDomain(input);
-  const proofMethod = String(method || 'dns').toLowerCase();
-  if (!['dns', 'http'].includes(proofMethod)) throw httpError(400, 'Choose DNS or website-file verification.');
+  const proofMethod = String(method || 'http').toLowerCase();
+  if (proofMethod !== 'http') throw httpError(400, 'Website-file verification is the available method.');
   const db = adminDb();
   const challengeRef = db.doc(domainPath(uid, 'domainChallenges', hostname));
   const challengeSnap = await challengeRef.get();
-  if (!challengeSnap.exists) throw httpError(404, 'Create a DNS challenge for this domain first.');
+  if (!challengeSnap.exists) throw httpError(404, 'Create a website verification challenge for this domain first.');
 
   const challenge = challengeSnap.data();
-  if (!challenge?.token || !challenge?.recordName || !challenge?.proofPath || Number(challenge.expiresAt) < Date.now()) {
+  if (!challenge?.token || !challenge?.proofPath || Number(challenge.expiresAt) < Date.now()) {
     await challengeRef.delete();
     throw httpError(410, 'This verification challenge expired. Create a new one.');
   }
 
   await assertPublicDns(hostname);
-  if (proofMethod === 'dns') {
-    const records = await readTxt(challenge.recordName);
-    if (!records.includes(challenge.token)) {
-      throw httpError(409, 'The verification TXT record was not found yet. Check the DNS name and value, then try again.');
-    }
-  } else if (!(await checkHttpProof(hostname, challenge.proofPath, challenge.token))) {
+  if (!(await checkHttpProof(hostname, challenge.proofPath, challenge.token))) {
     throw httpError(409, 'The website verification file was not found. Publish it at the shown path, deploy the site, and try again.');
   }
 
   await db.doc(domainPath(uid, 'verifiedDomains', hostname)).set({
     hostname,
     token: challenge.token,
-    recordName: challenge.recordName,
     proofPath: challenge.proofPath,
     method: proofMethod,
     verifiedAt: new Date().toISOString(),

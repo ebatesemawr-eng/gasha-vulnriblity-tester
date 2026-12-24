@@ -5639,12 +5639,6 @@ select {
   background: var(--grad-subtle);
 }
 
-.domain-proof-options {
-  display: grid;
-  gap: 10px;
-  margin-top: 14px;
-}
-
 .domain-challenge > div {
   display: grid;
   grid-template-columns: minmax(90px, 120px) minmax(0, 1fr);
@@ -5750,39 +5744,6 @@ select {
   font-weight: 800;
 }
 
-.domain-proof-methods {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.domain-proof-method-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--card2);
-  cursor: pointer;
-}
-
-.domain-proof-method-option.selected {
-  border-color: var(--green);
-  box-shadow: 0 0 0 1px var(--green-glow);
-}
-
-.domain-proof-method-option input {
-  margin: 3px 0 0;
-  accent-color: var(--green);
-}
-
-.domain-proof-method-option > span {
-  display: grid;
-  gap: 4px;
-}
-
-.domain-proof-method-option small,
 .verified-domain-meta {
   color: var(--text2);
   font-size: 12px;
@@ -5828,10 +5789,6 @@ select {
 }
 
 @media (max-width: 640px) {
-  .domain-proof-methods {
-    grid-template-columns: 1fr;
-  }
-
   .verified-domain-card {
     grid-template-columns: 1fr;
   }
