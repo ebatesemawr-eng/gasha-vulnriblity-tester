@@ -235,7 +235,7 @@ export function downloadPresentationPdf() {
     'Results are normalized into severity counts, finding descriptions, affected URLs, and fixes.',
     'The interface updates live while the scan runs and stores completed scans for later review.', '',
     'REPORTING AND UX',
-    'Users can export HTML reports and professionally styled PDF reports with charts.',
+    'Users can export HTML and CSV scan reports with findings and remediation details.',
     'The dashboard provides overview metrics, history, vulnerabilities, news, and an AI assistant.',
     'Accessible status updates, responsive layouts, reduced-motion support, and clear severity colors',
     'make the platform understandable for both technical and non-technical users.', '',
