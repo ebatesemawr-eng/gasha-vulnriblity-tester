@@ -6,7 +6,7 @@ import ScanResults from './ScanResults.jsx';
 import DomainVerification from './DomainVerification.jsx';
 import AiAssistant from './AiAssistant.jsx';
 import NewsFeed from './NewsFeed.jsx';
-import { downloadPdf } from './report.js';
+import { downloadHtml } from './report.js';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Home, Link2, Clock, ShieldAlert, Compass, FileText, Settings,
@@ -122,7 +122,7 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
               <td>{new Date(x.date).toLocaleString()}</td>
               <td>
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <button className="btn" type="button" style={{ padding: '3px 8px', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); downloadPdf(x); }}>PDF</button>
+                  <button className="btn" type="button" style={{ padding: '3px 8px', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); downloadHtml(x); }}>HTML</button>
                   <button
                     className="btn"
                     type="button"
@@ -357,7 +357,7 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
             <span style={{ color: RC.Informational }}>Info: {item.summary?.Informational || 0}</span>
           </div>
           <div style={{ display: 'flex', gap: 10, marginTop: 'auto' }}>
-            <button className="btn p" type="button" style={{ flex: 1, fontSize: 12, padding: '6px 12px' }} onClick={() => downloadPdf(item)}>Download PDF</button>
+            <button className="btn p" type="button" style={{ flex: 1, fontSize: 12, padding: '6px 12px' }} onClick={() => downloadHtml(item)}>Download HTML</button>
           </div>
         </div>
       ))}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Donut, RC } from './ScanViz.jsx';
-import { downloadPdf } from './report.js';
+import { downloadHtml } from './report.js';
 import { ChevronDown, ChevronUp, ExternalLink, Sparkles } from 'lucide-react';
 
 const LEVELS = ['High', 'Medium', 'Low', 'Informational'];
@@ -41,8 +41,8 @@ export default function ScanResults({ res, scan, onAskAi }) {
         </div>
         {scan && (
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button className="btn p" type="button" onClick={() => downloadPdf(scan)}>
-              Download PDF
+            <button className="btn p" type="button" onClick={() => downloadHtml(scan)}>
+              Download HTML
             </button>
           </div>
         )}
