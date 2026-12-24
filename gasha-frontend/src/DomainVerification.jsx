@@ -99,10 +99,10 @@ export default function DomainVerification() {
           </div>
           <div className="domain-challenge">
             <b>Website-file verification</b>
-            <span className="muted">For a Vercel deployment, add this file to the frontend public folder, deploy the site, then check it here.</span>
-            <div><span>File path</span><code>gasha-frontend/public{challenge.proofPath}</code></div>
+            <span className="muted">Place this file in the target website's public web root so it is served at the URL path below. Deploy the target site, then check it here.</span>
+            <div><span>URL path</span><code>{challenge.proofPath}</code></div>
             <div><span>File contents</span><code>{challenge.recordValue}</code></div>
-            <span className="muted">If the Vercel Root Directory is gasha-frontend, use public{challenge.proofPath}.</span>
+            <span className="muted">For Vite or React projects, put it under public/ followed by this path. Other hosts should place it in the document root so the same URL path works.</span>
             <button className="btn p" type="button" onClick={() => handleVerify('http')} disabled={busy}>
               Check website file and verify
             </button>
