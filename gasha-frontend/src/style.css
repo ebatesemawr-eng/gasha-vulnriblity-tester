@@ -5714,3 +5714,131 @@ select {
     align-self: flex-start;
   }
 }
+
+.domain-flow-step {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.domain-step-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.domain-step-heading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.domain-step-heading .muted {
+  font-size: 13px;
+}
+
+.domain-step-number {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--green);
+  font-weight: 800;
+}
+
+.domain-proof-methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.domain-proof-method-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--card2);
+  cursor: pointer;
+}
+
+.domain-proof-method-option.selected {
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px var(--green-glow);
+}
+
+.domain-proof-method-option input {
+  margin: 3px 0 0;
+  accent-color: var(--green);
+}
+
+.domain-proof-method-option > span {
+  display: grid;
+  gap: 4px;
+}
+
+.domain-proof-method-option small,
+.verified-domain-meta {
+  color: var(--text2);
+  font-size: 12px;
+}
+
+.domain-expiry-note {
+  color: var(--text2);
+  font-size: 12px;
+}
+
+.verified-domain-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 14px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--card2);
+}
+
+.verified-domain-card.selected {
+  border-color: var(--green);
+}
+
+.verified-domain-card-main {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.verified-domain-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  overflow-wrap: anywhere;
+}
+
+.verified-domain-select {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+@media (max-width: 640px) {
+  .domain-proof-methods {
+    grid-template-columns: 1fr;
+  }
+
+  .verified-domain-card {
+    grid-template-columns: 1fr;
+  }
+
+  .verified-domain-select {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+  }
+}

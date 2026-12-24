@@ -237,9 +237,15 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
     setBusy(false);
   }
 
+  let selectedHostname = '';
+  try { selectedHostname = new URL(url).hostname.toLowerCase(); } catch (e) {}
+
   const scanForm = (
     <>
-      <DomainVerification />
+      <DomainVerification
+        selectedHostname={selectedHostname}
+        onSelectHostname={(hostname) => setUrl(`https://${hostname}/`)}
+      />
       <form className="panel" onSubmit={submit}>
         <label htmlFor="url">{t('sUrl')}</label>
         <input
