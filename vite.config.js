@@ -8,8 +8,6 @@ import scanStatusHandler from './api/scan/status.js';
 import scanResultsHandler from './api/scan/results.js';
 import scanStopHandler from './api/scan/stop.js';
 import domainsHandler from './api/domains.js';
-import domainChallengeHandler from './api/domains/challenge.js';
-import domainVerifyHandler from './api/domains/verify.js';
 
 const repoRoot = fileURLToPath(new URL('.', import.meta.url));
 const frontendRoot = fileURLToPath(new URL('./gasha-frontend/', import.meta.url));
@@ -73,8 +71,6 @@ function localApiRoutes() {
     configureServer(server) {
       server.middlewares.use('/api/admin', localFunction(adminHandler));
       server.middlewares.use('/api/scan/history', localFunction(scanHistoryHandler));
-      server.middlewares.use('/api/domains/challenge', localFunction(domainChallengeHandler));
-      server.middlewares.use('/api/domains/verify', localFunction(domainVerifyHandler));
       server.middlewares.use('/api/domains', localFunction(domainsHandler));
       server.middlewares.use('/api/scan/active', localFunction(scanActiveHandler));
       server.middlewares.use('/api/scan/status', localFunction(scanStatusHandler));

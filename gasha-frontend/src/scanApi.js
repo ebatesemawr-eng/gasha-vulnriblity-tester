@@ -328,9 +328,9 @@ const sameOriginPost = (path, body) => sameOriginCall(path, {
 });
 
 export const getVerifiedDomains = () => sameOriginCall('/api/domains');
-export const createDomainChallenge = (domain) => sameOriginPost('/api/domains/challenge', { domain });
+export const createDomainChallenge = (domain) => sameOriginPost('/api/domains', { action: 'challenge', domain });
 export const verifyDomain = async (domain, method = 'dns') => {
-  const result = await sameOriginPost('/api/domains/verify', { domain, method });
+  const result = await sameOriginPost('/api/domains', { action: 'verify', domain, method });
   phpProofCache.loadedAt = 0;
   return result;
 };
