@@ -5599,3 +5599,118 @@ select {
     bottom: max(16px, env(safe-area-inset-bottom));
   }
 }
+
+.domain-verification-panel {
+  margin-bottom: 16px;
+}
+
+.domain-verification-panel h3 {
+  margin: 0 0 6px;
+}
+
+.domain-verification-panel > p {
+  margin: 0 0 14px;
+}
+
+.domain-verification-form label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.domain-verification-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.domain-verification-controls input {
+  flex: 1;
+  min-width: 0;
+}
+
+.domain-challenge {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--grad-subtle);
+}
+
+.domain-proof-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.domain-challenge > div {
+  display: grid;
+  grid-template-columns: minmax(90px, 120px) minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  font-size: 13px;
+}
+
+.domain-challenge code {
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+.domain-challenge .btn {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+.domain-verification-message,
+.domain-verification-error {
+  margin: 12px 0 0 !important;
+  font-size: 13px;
+}
+
+.domain-verification-message {
+  color: var(--green);
+}
+
+.domain-verification-error {
+  color: #e5484d;
+}
+
+.verified-domain-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.verified-domain-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.domain-proof-active,
+.domain-proof-missing {
+  font-size: 12px;
+}
+
+.domain-proof-active {
+  color: var(--green);
+}
+
+.domain-proof-missing {
+  color: #e5484d;
+}
+
+@media (max-width: 560px) {
+  .domain-verification-controls {
+    flex-direction: column;
+  }
+
+  .domain-verification-controls .btn {
+    align-self: flex-start;
+  }
+}

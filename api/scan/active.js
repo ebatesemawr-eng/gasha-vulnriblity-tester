@@ -1,7 +1,8 @@
-// Vercel Serverless Function: POST /api/scan/active
+
 import { normalizeUrl, isValidUrl, encodeSession, auditTarget } from '../_scannerEngine.js';
 import { inspectScanRequest, abuseResponse } from '../_abuseGuard.js';
 import { writeSecurityEvent } from '../_adminAuth.js';
+import { requireVerifiedTarget, sendDomainError } from '../_domainVerification.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -9,7 +10,7 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
+    'Authorization, X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
   );
 
   if (req.method === 'OPTIONS') {
@@ -30,10 +31,16 @@ export default async function handler(req, res) {
   }
 
   const normUrl = normalizeUrl(url);
+  let user;
+  try {
+    user = await requireVerifiedTarget(req, normUrl);
+  } catch (error) {
+    return sendDomainError(res, error);
+  }
   if (abuseResponse(res, inspectScanRequest(req, normUrl, 'active'))) return;
-  await writeSecurityEvent({ type: 'scan_started', severity: 'medium', actorUid: req.user?.uid || null, action: 'active', targetHost: new URL(normUrl).hostname });
+  await writeSecurityEvent({ type: 'scan_started', severity: 'medium', actorUid: user.uid, action: 'active', targetHost: new URL(normUrl).hostname });
 
-  // Trigger deeper active audit
+
   auditTarget(normUrl).catch(() => {});
 
   const scanId = encodeSession(normUrl, 'active');

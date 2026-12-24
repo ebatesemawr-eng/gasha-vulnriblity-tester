@@ -79,7 +79,7 @@ export async function auditTarget(targetUrl) {
     const resp = await fetch(url, {
       method: 'GET',
       signal: AbortSignal.timeout(9000),
-      redirect: 'follow',
+      redirect: 'manual',
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) GASHA-Auditor/2.0 (Security Scanner)',
         'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',

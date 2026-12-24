@@ -1,7 +1,8 @@
-// Vercel Serverless Function: POST /api/scan
+
 import { normalizeUrl, isValidUrl, encodeSession, auditTarget } from '../_scannerEngine.js';
 import { inspectScanRequest, abuseResponse } from '../_abuseGuard.js';
 import { writeSecurityEvent } from '../_adminAuth.js';
+import { requireVerifiedTarget, sendDomainError } from '../_domainVerification.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -9,7 +10,7 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
+    'Authorization, X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
   );
 
   if (req.method === 'OPTIONS') {
@@ -17,7 +18,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  // Support both POST body and GET query
+
   let url = '';
   if (req.method === 'POST') {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
@@ -31,10 +32,16 @@ export default async function handler(req, res) {
   }
 
   const normUrl = normalizeUrl(url);
+  let user;
+  try {
+    user = await requireVerifiedTarget(req, normUrl);
+  } catch (error) {
+    return sendDomainError(res, error);
+  }
   if (abuseResponse(res, inspectScanRequest(req, normUrl, 'spider'))) return;
-  await writeSecurityEvent({ type: 'scan_started', severity: 'low', actorUid: req.user?.uid || null, action: 'spider', targetHost: new URL(normUrl).hostname });
+  await writeSecurityEvent({ type: 'scan_started', severity: 'low', actorUid: user.uid, action: 'spider', targetHost: new URL(normUrl).hostname });
 
-  // Pre-trigger background audit to warm cache
+
   auditTarget(normUrl).catch(() => {});
 
   const spiderId = encodeSession(normUrl, 'spider');

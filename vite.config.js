@@ -2,6 +2,14 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import adminHandler from './api/admin.js';
 import scanHistoryHandler from './api/scan/history.js';
+import scanHandler from './api/scan.js';
+import scanActiveHandler from './api/scan/active.js';
+import scanStatusHandler from './api/scan/status.js';
+import scanResultsHandler from './api/scan/results.js';
+import scanStopHandler from './api/scan/stop.js';
+import domainsHandler from './api/domains.js';
+import domainChallengeHandler from './api/domains/challenge.js';
+import domainVerifyHandler from './api/domains/verify.js';
 
 const repoRoot = fileURLToPath(new URL('.', import.meta.url));
 const frontendRoot = fileURLToPath(new URL('./gasha-frontend/', import.meta.url));
@@ -24,6 +32,10 @@ function localFunction(handler) {
 
       let statusCode = 200;
       const response = {
+        setHeader(name, value) {
+          res.setHeader(name, value);
+          return this;
+        },
         status(code) {
           statusCode = code;
           return this;
@@ -32,6 +44,12 @@ function localFunction(handler) {
           res.statusCode = statusCode;
           res.setHeader('content-type', 'application/json; charset=utf-8');
           res.end(JSON.stringify(body));
+          return this;
+        },
+        end(body = '') {
+          res.statusCode = statusCode;
+          res.end(body);
+          return this;
         },
       };
 
@@ -55,17 +73,25 @@ function localApiRoutes() {
     configureServer(server) {
       server.middlewares.use('/api/admin', localFunction(adminHandler));
       server.middlewares.use('/api/scan/history', localFunction(scanHistoryHandler));
+      server.middlewares.use('/api/domains/challenge', localFunction(domainChallengeHandler));
+      server.middlewares.use('/api/domains/verify', localFunction(domainVerifyHandler));
+      server.middlewares.use('/api/domains', localFunction(domainsHandler));
+      server.middlewares.use('/api/scan/active', localFunction(scanActiveHandler));
+      server.middlewares.use('/api/scan/status', localFunction(scanStatusHandler));
+      server.middlewares.use('/api/scan/results', localFunction(scanResultsHandler));
+      server.middlewares.use('/api/scan/stop', localFunction(scanStopHandler));
+      server.middlewares.use('/api/scan', localFunction(scanHandler));
     },
   };
 }
 
-// Vercel Dev detects Vite from the repository root. Keep the actual Vite
-// application rooted in the frontend directory so index.html is treated as
-// the entry document rather than as an imported JavaScript module.
+
+
+
 export default async ({ mode }) => {
   const { loadEnv } = await import(pathToFileURL(viteModulePath));
-  // Read server-only values from the root .env without exposing them to the
-  // browser. Vite only publishes values with the VITE_ prefix.
+
+
   Object.assign(process.env, loadEnv(mode, repoRoot, ''));
 
   return {

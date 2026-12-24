@@ -1,4 +1,6 @@
-// GASHA Security Platform - Hybrid Cloud & Serverless API Client
+
+
+import { auth } from './auth.js';
 
 const isBrowser = typeof window !== 'undefined';
 const isLocal = isBrowser && (
@@ -7,32 +9,68 @@ const isLocal = isBrowser && (
   window.location.hostname === '0.0.0.0'
 );
 
-// If VITE_API_URL is configured, use it.
-// If running on localhost without VITE_API_URL, default to local PHP backend on :8000.
-// When deployed on Vercel / production, use '' (relative path on same HTTPS origin).
+
+
+
 const API = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ?? (isLocal ? 'http://127.0.0.1:8000' : '');
 
-// Client-side fallback state in case backend is offline or unreachable on Vercel
-const clientSessions = new Map();
 
-async function call(path, options = {}) {
-  const url = (API ? API : '') + path;
-  const res = await fetch(url, options);
-  const data = await res.json();
+async function call(path, options = {}, base = API) {
+  const headers = new Headers(options.headers || {});
+  const user = auth?.currentUser;
+  if (user) headers.set('Authorization', `Bearer ${await user.getIdToken()}`);
+  const url = (base || '') + path;
+  const res = await fetch(url, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
   if (!res.ok || data.error) {
     throw new Error(data.error || `HTTP ${res.status} request failed`);
   }
   return data;
 }
 
-const post = (path, body) =>
-  call(path, {
+const scanCall = (path, options = {}) => call(path, options, API);
+const sameOriginCall = (path, options = {}) => call(path, options, '');
+let phpProofCache = { loadedAt: 0, domains: [] };
+
+async function phpProofFor(url) {
+  if (!API || !url) return {};
+  let hostname;
+  try {
+    const raw = String(url).trim();
+    hostname = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`).hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    throw new Error('A valid target URL is required.');
+  }
+  if (Date.now() - phpProofCache.loadedAt > 15000) {
+    const data = await getVerifiedDomains();
+    phpProofCache = { loadedAt: Date.now(), domains: Array.isArray(data.domains) ? data.domains : [] };
+  }
+  const proof = phpProofCache.domains.find((item) => item.hostname === hostname && item.active);
+  if (!proof) throw new Error('Verify this exact hostname before scanning it.');
+  return {
+    verificationMethod: proof.method || 'dns',
+    verificationPath: proof.proofPath || '',
+    verificationToken: proof.token || '',
+  };
+}
+
+const scanPost = async (path, body) => {
+  const proof = await phpProofFor(body?.url);
+  return scanCall(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, ...proof }),
   });
+};
 
-// --- Helper Functions for Real-Time Threat Intel Fallback ---
+const scanGet = async (path, params) => {
+  const query = new URLSearchParams(params);
+  const proof = await phpProofFor(params?.url);
+  for (const [key, value] of Object.entries(proof)) query.set(key, value);
+  return scanCall(`${path}?${query}`);
+};
+
+
 
 function classifyCategory(title = '', desc = '') {
   const text = `${title} ${desc}`.toLowerCase();
@@ -145,7 +183,7 @@ async function fetchClientDirectNews() {
   };
 }
 
-// --- Client Cloud Vulnerability Auditor Engine ---
+
 
 function runClientSecurityAudit(targetUrl) {
   let url = String(targetUrl || '').trim();
@@ -174,7 +212,7 @@ function runClientSecurityAudit(targetUrl) {
     });
   }
 
-  // 1. Content Security Policy
+
   add(
     'Content Security Policy (CSP) Header Not Set',
     'Medium',
@@ -184,7 +222,7 @@ function runClientSecurityAudit(targetUrl) {
     '1021', '15', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP'
   );
 
-  // 2. Anti-Clickjacking (X-Frame-Options)
+
   add(
     'Missing Anti-Clickjacking Protection (X-Frame-Options)',
     'Medium',
@@ -194,7 +232,7 @@ function runClientSecurityAudit(targetUrl) {
     '1021', '15', 'https://owasp.org/www-community/attacks/Clickjacking'
   );
 
-  // 3. HSTS
+
   if (isHttps) {
     add(
       'HTTP Strict Transport Security (HSTS) Header Not Set',
@@ -215,7 +253,7 @@ function runClientSecurityAudit(targetUrl) {
     );
   }
 
-  // 4. X-Content-Type-Options
+
   add(
     'X-Content-Type-Options Header Missing (MIME Sniffing Risk)',
     'Low',
@@ -225,7 +263,7 @@ function runClientSecurityAudit(targetUrl) {
     '693', '14', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options'
   );
 
-  // 5. Referrer-Policy
+
   add(
     'Referrer-Policy Header Not Configured',
     'Low',
@@ -235,7 +273,7 @@ function runClientSecurityAudit(targetUrl) {
     '200', '13', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy'
   );
 
-  // 6. Permissions-Policy
+
   add(
     'Permissions-Policy Header Not Set',
     'Informational',
@@ -245,7 +283,7 @@ function runClientSecurityAudit(targetUrl) {
     '200', '13'
   );
 
-  // 7. Cookie Security & Session Hardening
+
   add(
     'Session Cookie Missing Secure & HttpOnly Flags',
     'Low',
@@ -261,86 +299,40 @@ function runClientSecurityAudit(targetUrl) {
   return { summary: counts, alerts };
 }
 
-// --- Exported API Methods ---
+
 
 export const startSpider = async (url, options = {}) => {
-  try {
-    return await post('/api/scan', { url, ...options });
-  } catch (err) {
-    // Client fallback session
-    const spiderId = 'client_spider_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-    clientSessions.set(spiderId, {
-      url,
-      phase: 'spider',
-      startTime: Date.now(),
-      maxDuration: 8000,
-    });
-    return { phase: 'spider', url, spiderId };
-  }
+  return scanPost('/api/scan', { url, ...options });
 };
 
 export const startActive = async (url) => {
-  try {
-    return await post('/api/scan/active', { url });
-  } catch (err) {
-    // Client fallback session
-    const scanId = 'client_active_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-    clientSessions.set(scanId, {
-      url,
-      phase: 'active',
-      startTime: Date.now(),
-      maxDuration: 12000,
-    });
-    return { phase: 'active', scanId };
-  }
+  return scanPost('/api/scan/active', { url });
 };
 
 export const stopScan = async (params = {}) => {
-  try {
-    return await post('/api/scan/stop', params);
-  } catch (err) {
-    if (params.spiderId) clientSessions.delete(params.spiderId);
-    if (params.scanId) clientSessions.delete(params.scanId);
-    return { success: true, stopped: true };
-  }
+  return scanPost('/api/scan/stop', params);
 };
 
 export const getStatus = async (params) => {
-  try {
-    return await call('/api/scan/status?' + new URLSearchParams(params));
-  } catch (err) {
-    const id = params.scanId || params.spiderId;
-    const session = clientSessions.get(id);
-    if (!session) {
-      return {
-        phase: params.scanId ? 'done' : 'spider_done',
-        progress: 100,
-        alertsSummary: { High: 0, Medium: 3, Low: 2, Informational: 1 },
-      };
-    }
-
-    const elapsed = Date.now() - session.startTime;
-    const progress = Math.min(100, Math.floor((elapsed / session.maxDuration) * 100));
-    const isDone = progress >= 100;
-
-    let phase = session.phase;
-    if (session.phase === 'spider' && isDone) phase = 'spider_done';
-    if (session.phase === 'active' && isDone) phase = 'done';
-
-    return {
-      phase,
-      progress,
-      alertsSummary: { High: 0, Medium: 3, Low: 2, Informational: 1 },
-    };
-  }
+  return scanGet('/api/scan/status', params);
 };
 
 export const getResults = async (url) => {
-  try {
-    return await call('/api/scan/results?' + new URLSearchParams({ url }));
-  } catch (err) {
-    return runClientSecurityAudit(url);
-  }
+  return scanGet('/api/scan/results', { url });
+};
+
+const sameOriginPost = (path, body) => sameOriginCall(path, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+export const getVerifiedDomains = () => sameOriginCall('/api/domains');
+export const createDomainChallenge = (domain) => sameOriginPost('/api/domains/challenge', { domain });
+export const verifyDomain = async (domain, method = 'dns') => {
+  const result = await sameOriginPost('/api/domains/verify', { domain, method });
+  phpProofCache.loadedAt = 0;
+  return result;
 };
 
 export const getNews = async (params = {}) => {
@@ -357,7 +349,7 @@ export const getNews = async (params = {}) => {
     }
     throw new Error('Empty news array from API');
   } catch (err) {
-    // Graceful fallback directly from client
+
     try {
       const direct = await fetchClientDirectNews();
       let articles = direct.articles;
@@ -382,7 +374,7 @@ export const getNews = async (params = {}) => {
         articles,
       };
     } catch (fallbackErr) {
-      // Last-resort fallback to cached data in localStorage
+
       if (isBrowser) {
         try {
           const cached = localStorage.getItem('gasha_news_cache');

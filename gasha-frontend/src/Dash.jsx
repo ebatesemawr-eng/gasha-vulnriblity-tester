@@ -3,6 +3,7 @@ import { loadScans, fetchUserScans, saveScan, deleteScan, stats, activity } from
 import { Donut, ActivityBars } from './ScanViz.jsx';
 import ScanStatus, { MatrixRain } from './ScanLive.jsx';
 import ScanResults from './ScanResults.jsx';
+import DomainVerification from './DomainVerification.jsx';
 import AiAssistant from './AiAssistant.jsx';
 import NewsFeed from './NewsFeed.jsx';
 import { downloadReport, downloadCsv } from './report.js';
@@ -159,7 +160,7 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
 
   const handleStop = async () => {
     scanRef.current.stopped = true;
-    try { await stopScan({ spiderId: scanRef.current.spiderId, scanId: scanRef.current.scanId }); } catch (e) {}
+    try { await stopScan({ spiderId: scanRef.current.spiderId, scanId: scanRef.current.scanId, url }); } catch (e) {}
   };
 
   async function runScan(u, mode = 'quick') {
@@ -178,7 +179,7 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
       while (p < 100 && !scanRef.current.stopped) {
         await sleep(2000);
         spiderTicks++;
-        const stStatus = await getStatus({ spiderId: s.spiderId });
+        const stStatus = await getStatus({ spiderId: s.spiderId, url: u });
         p = Math.max(p, Number(stStatus.progress) || 0);
         if (stStatus.alertsSummary) setLiveSummary(stStatus.alertsSummary);
         setProg({ k, p });
@@ -186,7 +187,7 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
       }
 
       if (scanRef.current.stopped) {
-        try { await stopScan({ spiderId: s.spiderId }); } catch (e) {}
+        try { await stopScan({ spiderId: s.spiderId, url: u }); } catch (e) {}
       }
 
       if (mode === 'full' && !scanRef.current.stopped) {
@@ -198,7 +199,7 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
         while (p < 100 && !scanRef.current.stopped) {
           await sleep(3000);
           activeTicks++;
-          const stStatus = await getStatus({ scanId: a.scanId });
+          const stStatus = await getStatus({ scanId: a.scanId, url: u });
           p = Math.max(p, Number(stStatus.progress) || 0);
           if (stStatus.alertsSummary) setLiveSummary(stStatus.alertsSummary);
           setProg({ k, p });
@@ -206,7 +207,7 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
         }
 
         if (scanRef.current.stopped) {
-          try { await stopScan({ scanId: a.scanId }); } catch (e) {}
+          try { await stopScan({ scanId: a.scanId, url: u }); } catch (e) {}
         }
       }
 
@@ -238,6 +239,7 @@ export default function Shell({ user, page, t, lang, setLang, theme, setTheme, m
 
   const scanForm = (
     <>
+      <DomainVerification />
       <form className="panel" onSubmit={submit}>
         <label htmlFor="url">{t('sUrl')}</label>
         <input

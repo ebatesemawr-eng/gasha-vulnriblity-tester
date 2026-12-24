@@ -132,6 +132,12 @@ The PHP/ZAP service is separate from Vercel. Configure a reachable backend if yo
 
 Website scans show live progress while the scan is running. The AI assistant opens from the floating icon-only **Message** button.
 
+### Verify a domain before scanning
+
+Sign in, open the scan page, and create a challenge for the exact hostname you plan to scan. Verify it with either the displayed TXT record at `_gasha-verification.<hostname>`, or a text file placed at the displayed path in the frontend `public/` folder. For website-file verification, deploy the file before selecting **Check website file and verify**. GASHA checks the selected proof before each scan, and verification lasts 30 days. Verify `example.com` and `www.example.com` separately if you plan to scan both. Local, private, and IP-address targets are blocked.
+
+The main Node.js API verifies Firebase ID tokens and checks the user's saved domain ownership proof. If you run the optional PHP/OWASP ZAP backend, set `FIREBASE_WEB_API_KEY` in that backend's environment; local use can read `VITE_FIREBASE_API_KEY` from `gasha-frontend/.env`. The PHP API also requires the signed-in user's selected DNS TXT or website-file proof for scan, status, result, and stop requests.
+
 ## Repository layout
 
 ```text
