@@ -107,7 +107,7 @@ export default function DomainVerification() {
               Check website file and verify
             </button>
           </div>
-          <span className="muted">The setup challenge expires in one hour. Verified access lasts 30 days; keep the chosen proof in place and renew it after that.</span>
+          <span className="muted">The setup challenge expires in five hours. Verified access lasts 30 days; keep the chosen proof in place and renew it after that.</span>
         </div>
       )}
 

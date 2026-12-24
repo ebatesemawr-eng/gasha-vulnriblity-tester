@@ -3,7 +3,7 @@ import { isIP } from 'node:net';
 import { lookup, resolveTxt } from 'node:dns/promises';
 import { adminDb, requireUser } from './_adminAuth.js';
 
-const CHALLENGE_TTL_MS = 60 * 60 * 1000;
+const CHALLENGE_TTL_MS = 5 * 60 * 60 * 1000;
 const PROOF_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function httpError(status, message) {
